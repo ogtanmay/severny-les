@@ -1,0 +1,15 @@
+3D MODEL CREDITS
+
+Neon Racer Girl - Image to 3D - Snapshapy
+Creator: Hana Fischer (@hfischer7)
+Model: https://sketchfab.com/3d-models/neon-racer-girl-image-to-3d-snapshapy-1733723cb5a0410e90fca9a55667d4d1
+License shown on Sketchfab: Creative Commons Attribution (CC BY)
+Intended use: player driver identity and embedded model showcase.
+
+Police Girl
+Creator: L. ℳ∆₸IC$ (@Matics_0456)
+Model: https://sketchfab.com/3d-models/police-girl-dd57dc64671d4c29ae99279029e37811
+License shown on Sketchfab: Creative Commons Attribution (CC BY)
+Intended use: rival character identity and embedded model showcase.
+
+The model viewers load from Sketchfab only after a player opens the character showcase. The models remain hosted by their creators on Sketchfab; this project does not include downloaded or modified model files. Please retain attribution and follow each model page's current license terms if redistributing or adapting the model assets.

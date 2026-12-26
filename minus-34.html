@@ -1821,7 +1821,22 @@ html.handheld body.north.home.driverPage #intro h1[dir]{
 @media(max-width:440px),(max-width:560px) and (orientation:portrait){
  .north.drive #note.sprintNote{top:calc(var(--track-top) + 63px)}
 }
-
+#characterDialog{width:min(1000px,calc(100vw - 28px));max-width:1000px;background:#101318;color:#f7f6f2;padding:clamp(16px,3vw,28px);border:1px solid #ffffff29;border-radius:18px}
+#characterDialog::backdrop{background:#030406c9;backdrop-filter:blur(8px)}
+#characterDialog h2{font-size:clamp(24px,3vw,36px);margin:8px 0 18px}
+#characterDialog .characterHeader{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#characterDialog .characterHeader button{min-width:40px;min-height:40px}
+#characterDialog .characterGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#characterDialog article{min-width:0;border:1px solid #ffffff20;border-radius:12px;overflow:hidden;background:#191d23}
+#characterDialog article h3{margin:14px 14px 4px;font-size:18px}
+#characterDialog article p{margin:0 14px 12px;color:#c6c8cb;line-height:1.5}
+#characterDialog iframe{display:block;width:100%;aspect-ratio:16/10;border:0;background:#080a0e}
+#characterDialog .modelCredit{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 14px;color:#c6c8cb;font-size:12px}
+#characterDialog a{color:#f7f6f2}
+#driverIdentity{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px;color:#dedddd;font-size:12px;letter-spacing:.04em}
+#driverIdentity strong{color:var(--accent);font-size:11px;letter-spacing:.12em}
+#driverIdentity button{padding:6px 10px;font-size:12px}
+@media(max-width:680px){#characterDialog .characterGrid{grid-template-columns:minmax(0,1fr)}#characterDialog iframe{aspect-ratio:16/9}}
 </style>
 </head>
 <body>
@@ -2261,6 +2276,7 @@ const phoneText={
 <button id="chooseRally" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 12C9 8 7.7 6.6 5.4 6.6A5.4 5.4 0 0 0 5.4 17.4C10.8 17.4 13.2 6.6 18.6 6.6A5.4 5.4 0 0 1 18.6 17.4C16.3 17.4 15 16 12 12Z"/></svg>Бесконечное ралли</button>
 <button id="chooseSprint" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 8 3-4"/></svg>Спринт · 2,5 км</button>
 </div><h1 dir="ltr">−34°</h1>
+<div id="driverIdentity"><strong>DRIVER</strong><span>Neon Racer Girl</span><span aria-hidden="true">·</span><strong>POLICE RIVAL</strong><span>Police Girl</span><button id="openCharacters" type="button">Meet the characters</button></div>
 <div class="row"><button id="start" class="primary"><kbd>W</kbd> Дать газ <svg viewBox="0 0 20 20"><path d="M5 4l5 6-5 6M11 4l5 6-5 6"/></svg></button>
 <div class="keyBar"><span><kbd>A</kbd><kbd>D</kbd> Руль</span><span><kbd>S</kbd> Тормоз</span><span><kbd>Пробел</kbd> Ручник</span></div></div>
 <div id="routeInfo"><button id="copyCode" title="Скопировать код трассы"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M4 13H3V3h10v1"/></svg><span id="seedLabel"></span></button><button id="newRally">Новая трасса</button><span id="miniBest"></span></div></div>
@@ -64897,5 +64913,37 @@ dialog.wide{width:min(948px,96vw)}
     };
   })();
   mountDrive();
+})();
+</script>
+<dialog id="characterDialog" aria-labelledby="characterTitle">
+  <div class="characterHeader"><h2 id="characterTitle">The driver and her rival</h2><button id="closeCharacters" type="button" aria-label="Close character showcase">Close</button></div>
+  <div class="characterGrid">
+    <article>
+      <h3>Neon Racer Girl</h3><p>Player driver identity · first-person rally view stays unchanged.</p>
+      <iframe data-sketchfab="https://sketchfab.com/models/1733723cb5a0410e90fca9a55667d4d1/embed?ui_theme=dark" title="Neon Racer Girl 3D model by Hana Fischer on Sketchfab" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <div class="modelCredit"><span>Model by <a href="https://sketchfab.com/hfischer7" target="_blank" rel="noopener noreferrer">Hana Fischer</a></span><a href="https://sketchfab.com/3d-models/neon-racer-girl-image-to-3d-snapshapy-1733723cb5a0410e90fca9a55667d4d1" target="_blank" rel="noopener noreferrer">Model page</a></div>
+    </article>
+    <article>
+      <h3>Police Girl</h3><p>Rival character identity · presented without changing rally gameplay.</p>
+      <iframe data-sketchfab="https://sketchfab.com/models/dd57dc64671d4c29ae99279029e37811/embed?ui_theme=dark" title="Police Girl 3D model by L. ℳ∆₸IC$ on Sketchfab" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <div class="modelCredit"><span>Model by <a href="https://sketchfab.com/Matics_0456" target="_blank" rel="noopener noreferrer">L. ℳ∆₸IC$</a></span><a href="https://sketchfab.com/3d-models/police-girl-dd57dc64671d4c29ae99279029e37811" target="_blank" rel="noopener noreferrer">Model page</a></div>
+    </article>
+  </div>
+</dialog>
+<script>
+(() => {
+  const dialog = document.getElementById("characterDialog");
+  const frames = dialog.querySelectorAll("iframe[data-sketchfab]");
+  document.getElementById("openCharacters").addEventListener("click", () => {
+    for (const frame of frames) frame.src = frame.dataset.sketchfab;
+    dialog.showModal();
+  });
+  document.getElementById("closeCharacters").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener("close", () => {
+    for (const frame of frames) frame.removeAttribute("src");
+  });
 })();
 </script></body></html>
