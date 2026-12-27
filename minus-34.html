@@ -44,7 +44,7 @@ svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-wi
 #actions button:hover{background:#343331de}
 #actions #full{width:37px;padding:0}
 #actions #motor{width:36px;padding:0}
-#motor[aria-pressed=true]{color:var(--accent)}
+#motor[aria-pressed=true]{color:var(--accent)}#cameraMode[aria-pressed=true]{color:var(--accent)}body:not(.drive) #cameraMode{display:none}
 
 @media(max-width:355px){body.drive #distance{width:137px}body.drive #meters span{display:none}#actions{gap:4px}}
 .btnLabel{font-weight:550}
@@ -2242,7 +2242,7 @@ const phoneText={
 <a hidden class="primary" id="movieDownload" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Скачать MP4</a>
 <button id="movieAgain" class="primary" hidden>Повторить экспорт</button><button id="movieClose">Закрыть</button></div>
 </dialog>
-<div id="actions"><button id="movie" aria-keyshortcuts="V" title="Записать заезд · V"><i aria-hidden="true"></i><span id="movieText" class="btnLabel">Записать заезд</span><kbd class="btnLabel">V</kbd></button><button id="motor" title="Звук · M" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M11 4 5.8 9H2.5v6h3.3l5.2 5Z"/><path id="motorWave" d="M15 8.5a5 5 0 0 1 0 7M18 5a9.5 9.5 0 0 1 0 14"/><path id="motorMute" d="m15 9 6 6m0-6-6 6"/></svg></button>
+<div id="actions"><button id="movie" aria-keyshortcuts="V" title="Записать заезд · V"><i aria-hidden="true"></i><span id="movieText" class="btnLabel">Записать заезд</span><kbd class="btnLabel">V</kbd></button><button id="motor" title="Звук · M" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M11 4 5.8 9H2.5v6h3.3l5.2 5Z"/><path id="motorWave" d="M15 8.5a5 5 0 0 1 0 7M18 5a9.5 9.5 0 0 1 0 14"/><path id="motorMute" d="m15 9 6 6m0-6-6 6"/></svg></button><button id="cameraMode" type="button" title="Third-person camera · C" aria-label="Switch camera view" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM7 7l1.5-3h7L17 7m-5 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/></svg><span class="btnLabel">Camera</span></button>
 <a id="authorProfile" href="https://www.instagram.com/mamon.xx" target="_blank" rel="noopener noreferrer" dir="ltr" aria-label="Instagram · mamon.xx" title="Instagram · mamon.xx"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.75" y="2.75" width="18.5" height="18.5" rx="5.4"/><circle cx="12" cy="12" r="4.45"/><circle cx="17.63" cy="6.45" r="1.16" fill="currentColor" stroke="none"/></svg><span>mamon.xx</span></a>
 <button id="options" aria-label="Пауза и настройки" title="Пауза и настройки · Esc"><svg viewBox="0 0 24 24"><path d="M5 5h14M5 12h14M5 19h14"/></svg><span class="btnLabel">Управление</span></button>
 <button id="full" aria-label="Во весь экран" title="Во весь экран · L"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div>
@@ -58853,6 +58853,19 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       } catch {
       }
     };
+    let thirdPersonView = readPref("cameraView", "cockpit") === "third";
+    function setCameraView(enabled, persist = true) {
+      thirdPersonView = Boolean(enabled);
+      if (!thirdPersonView) applyDriveProjection(activeFocal);
+      if (persist) writePref("cameraView", thirdPersonView ? "third" : "cockpit");
+      const button = document.getElementById("cameraMode");
+      if (button) {
+        button.setAttribute("aria-pressed", String(thirdPersonView));
+        button.setAttribute("aria-label", "Switch camera view");
+        button.title = (thirdPersonView ? "Third-person view" : "Cockpit view") + " · C";
+        button.querySelector("span").textContent = "Camera";
+      }
+    };
     const phonePixels = (percent) => Math.round(percent * 1.2) * 16;
     let desktopPercent = handheld ? Math.round(displayModes[displayMode].width / 19.2) : 80;
     {
@@ -58955,6 +58968,41 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
     const bodyOrientation = new T.Quaternion(), seatAxes = new T.Euler(), localSeat = V();
     const tilt = V(), headOrigin = V();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const thirdPersonCar = new T.Group(), thirdPersonWheels = [];
+    const thirdPersonOffset = V(), thirdPersonTarget = V();
+    const exteriorPaint = new T.MeshBasicMaterial({ color: 0x66757e });
+    const exteriorTrim = new T.MeshBasicMaterial({ color: 0x252a2d });
+    const exteriorGlass = new T.MeshBasicMaterial({ color: 0x111a20 });
+    const exteriorRubber = new T.MeshBasicMaterial({ color: 0x141719 });
+    const exteriorMetal = new T.MeshBasicMaterial({ color: 0x9da5aa });
+    const exteriorHeadlamp = new T.MeshBasicMaterial({ color: 0xffe8c6, toneMapped: false });
+    const exteriorTaillamp = new T.MeshBasicMaterial({ color: 0xd12322, toneMapped: false });
+    function exteriorPart(geometry, material, x, y, z) {
+      const mesh = new T.Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      thirdPersonCar.add(mesh);
+      return mesh;
+    }
+    exteriorPart(new T.BoxGeometry(1.82, 0.52, 4.48), exteriorPaint, 0, 0.58, 0);
+    exteriorPart(new T.BoxGeometry(1.82, 0.2, 1.22), exteriorPaint, 0, 0.88, -1.55);
+    exteriorPart(new T.BoxGeometry(1.82, 0.22, 0.86), exteriorPaint, 0, 0.88, 1.78);
+    exteriorPart(new T.BoxGeometry(1.52, 0.16, 1.92), exteriorPaint, 0, 1.36, -0.12);
+    exteriorPart(new T.BoxGeometry(1.56, 0.48, 1.9), exteriorGlass, 0, 1.12, -0.12);
+    exteriorPart(new T.BoxGeometry(1.94, 0.15, 0.16), exteriorTrim, 0, 0.45, -2.25);
+    exteriorPart(new T.BoxGeometry(1.94, 0.16, 0.16), exteriorTrim, 0, 0.45, 2.25);
+    for (const side of [-1, 1]) {
+      exteriorPart(new T.BoxGeometry(0.08, 0.16, 0.34), exteriorHeadlamp, side * 0.66, 0.82, -2.27);
+      exteriorPart(new T.BoxGeometry(0.08, 0.16, 0.34), exteriorTaillamp, side * 0.66, 0.82, 2.27);
+      for (const z of [-1.48, 1.48]) {
+        const wheel = exteriorPart(new T.CylinderGeometry(0.34, 0.34, 0.22, 12), exteriorRubber, side * 0.91, 0.34, z);
+        wheel.rotation.z = PI / 2;
+        const hub = exteriorPart(new T.CylinderGeometry(0.19, 0.19, 0.235, 10), exteriorMetal, side * 0.91, 0.34, z);
+        hub.rotation.z = PI / 2;
+        thirdPersonWheels.push(wheel, hub);
+      }
+    }
+    thirdPersonCar.visible = false;
+    world.add(thirdPersonCar);
     function impactPose(st) {
       const age = st.crashAge;
       if (driverCamera.shake === 0) return;
@@ -58999,7 +59047,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         "YXZ"
       );
     }
-    function cameraPose(st) {
+    function cameraPose(st, allowThirdPerson = true) {
       const motion = smoothEdge(0.2, 14, st.speed), distance = st.s;
       const lean = driverCamera.lean * st.headLean, hit = driverCamera.shake;
       const rough = motion * (85e-5 * sin(1.74 * distance) + 145e-5 * sin(distance * 0.81) + 32e-4 * sin(distance * 0.46) + 0.085 * st.rough);
@@ -59029,9 +59077,24 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
         cam.rotation.set(-0.356, -0.174, 0, "YXZ");
       } else impactPose(st);
       bodyOrientation.setFromEuler(seatAxes.set(st.roadPitch + st.bodyPitch, -st.body, st.roadRoll + st.bodyRoll, "YXZ"));
-      wc.quaternion.multiplyQuaternions(bodyOrientation, cam.quaternion);
-      headOrigin.set(st.x, cockpitMassCentre.y + 0.217 + st.ht + st.roadY, -st.s);
-      wc.position.copy(cam.position).sub(cockpitMassCentre).applyQuaternion(bodyOrientation).add(headOrigin);
+      const externalView = allowThirdPerson && thirdPersonView && mode === "run" && !st.titleShot && !inspectMirror;
+      thirdPersonCar.visible = externalView;
+      if (externalView) {
+        const origin = thirdPersonCar.position.set(st.x, st.roadY + st.ht, -st.s);
+        thirdPersonCar.quaternion.copy(bodyOrientation);
+        const wheelRoll = -st.s / 0.34;
+        for (const wheel of thirdPersonWheels) wheel.rotation.x = wheelRoll;
+        thirdPersonOffset.set(0, 2.45, 6.2).applyQuaternion(bodyOrientation);
+        wc.position.copy(origin).add(thirdPersonOffset);
+        wc.up.set(0, 1, 0);
+        wc.lookAt(thirdPersonTarget.set(origin.x, origin.y + 0.88, origin.z - 0.28));
+        wc.fov = 58;
+        wc.updateProjectionMatrix();
+      } else {
+        wc.quaternion.multiplyQuaternions(bodyOrientation, cam.quaternion);
+        headOrigin.set(st.x, cockpitMassCentre.y + 0.217 + st.ht + st.roadY, -st.s);
+        wc.position.copy(cam.position).sub(cockpitMassCentre).applyQuaternion(bodyOrientation).add(headOrigin);
+      }
       wc.updateMatrixWorld();
       cam.updateMatrixWorld();
     }
@@ -59105,30 +59168,43 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       target.scissorTest = !!(x || y);
     }
     function renderDriveFrame(st, prior, rear = "lite", exporting = false) {
+      const thirdPerson = thirdPersonView && mode === "run" && !exporting;
       const crop = handheld && !exporting && detail.crop ? visibleFrame : null;
       const border = Math.max(u.fringe.value, u.softEdge.value) > 1e-3 ? 0.013 : 0;
       clipDrive(cockpit, 0.015 + border, outputRect ? null : crop);
       clipDrive(landscape, 0.08 + border, outputRect ? null : crop);
       const t = st.t;
       setDriveFocal(prior.lensKmh ?? prior.speed * 3.6);
-      cameraPose(prior);
+      cameraPose(prior, !exporting);
       u.previous.value.multiplyMatrices(wc.projectionMatrix, wc.matrixWorldInverse);
       setDriveFocal(st.lensKmh ?? st.speed * 3.6);
-      cameraPose(st);
+      cameraPose(st, !exporting);
       u.previous.value.multiply(wc.matrixWorld).multiply(wc.projectionMatrixInverse);
-      u.localBeam.value.extractRotation(cam.matrixWorld).multiply(cam.projectionMatrixInverse);
+      const viewCamera = thirdPerson ? wc : cam;
+      u.localBeam.value.extractRotation(viewCamera.matrixWorld).multiply(viewCamera.projectionMatrixInverse);
       updateScene(st);
       updRoad.wind(renderer, st.s, t);
       updSnow(st);
       updateShadows(st);
-      handShutter.begin(st, prior);
-      updateCar(st, rear);
+      if (!thirdPerson) {
+        handShutter.begin(st, prior);
+        updateCar(st, rear);
+      }
       u.tick.value = t;
       u.view.value = st.look + userYaw;
       u.peek.value = +peek;
       u.rallyFlash.value = st.recoverableHit ? smoothEdge(0, 0.15, st.crashAge) * (1 - smoothEdge(0.23, 0.94, st.crashAge)) * (reducedMotion.matches ? 0.4 : 1) : 0;
       u.eyelids.value = st.recoverableHit ? smoothEdge(2, 3.9, st.crashAge) : st.wakeAge < 1.32 ? 1 - smoothEdge(0.14, 1.32, st.wakeAge) : 0;
       u.spray.value.set(st.sprayL, st.sprayR);
+      if (thirdPerson) {
+        belowDash.visible = false;
+        updRoad(t, st.s, wc);
+        cacheFog(wc);
+        renderer.setRenderTarget(null);
+        if (detail.trees) updForest.renderFront(renderer, wc);
+        else renderer.render(world, wc);
+        return;
+      }
       belowDash.quaternion.copy(wc.quaternion).multiply(rotationInv.copy(cam.quaternion).invert());
       belowDash.position.copy(wc.position).sub(offsetEye.copy(cam.position).applyQuaternion(belowDash.quaternion));
       belowDash.visible = !peek;
@@ -62574,7 +62650,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         updateCar.setMirrors(p.mirrors.height, p.mirrors.size);
         applyLens(p.optics);
       }, takeSnapshot = function() {
-        const saved = structuredClone({ car, tracker, userYaw, lookUp, userRoll });
+        const saved = structuredClone({ car, tracker, userYaw, lookUp, userRoll, thirdPersonView });
         const resetParts = [glassSolver.checkpoint(), updSnow.checkpoint(), updateCar.checkpoint(), roadside.checkpoint(), poleImpacts.checkpoint()];
         if (ensureChevrons?.checkpoint) resetParts.push(ensureChevrons.checkpoint());
         if (lastLantern) resetParts.push(updateLanternWords.checkpoint());
@@ -62586,6 +62662,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           userYaw = copy.userYaw;
           lookUp = copy.lookUp;
           userRoll = copy.userRoll;
+          setCameraView(copy.thirdPersonView, false);
           for (const restore of resetParts) restore();
         };
       }, primeDrive = function() {
@@ -63223,6 +63300,11 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       };
       click("options", pause);
       click("full", screenSize);
+      click("cameraMode", () => {
+        if (mode !== "run") return;
+        setCameraView(!thirdPersonView, true);
+        dirty = true;
+      });
       syncGraphics();
       graphicsSelect.onchange = () => {
         const chosen = graphicsSelect.value;
@@ -63417,6 +63499,13 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         }
         if (key === "KeyM") {
           audioDrive.toggle();
+          return;
+        }
+        if (key === "KeyC") {
+          if (mode === "run") {
+            e.preventDefault();
+            setCameraView(!thirdPersonView, true);
+          }
           return;
         }
         if (mode === "run" && drivingCodes.includes(key)) audioDrive.wake();
@@ -63615,6 +63704,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         "\u0425\u043E\u0447\u0443 \u0441\u043E\u0431\u0440\u0430\u0442\u044C \u044D\u0442\u0443 \u043D\u043E\u0447\u044C \u0438\u0437 \u0432\u0430\u0448\u0438\u0445 \u043A\u043E\u0440\u043E\u0442\u043A\u0438\u0445 \u0432\u0438\u0434\u0435\u043E.|\u041E\u0442\u043C\u0435\u0442\u044C\u0442\u0435 \u043C\u0435\u043D\u044F \u0432 \u0441\u0442\u043E\u0440\u0438\u0441 \u2014 \u044F \u043F\u043E\u0434\u0435\u043B\u044E\u0441\u044C \u0438\u043C\u0438 \u0443 \u0441\u0435\u0431\u044F."
       ];
       setupDesktop();
+      setCameraView(thirdPersonView, false);
       lens();
       restart();
       try {
