@@ -58830,7 +58830,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
     const displayModes = {
       native: { label: "Full HD", width: 1920 },
       hd: { label: "720p", width: 1280 },
-      compact: { label: "684p", width: 1216 }
+      compact: { label: "540p", width: 960 }
     };
     let displayMode = lightPhone ? "compact" : handheld ? "hd" : "native";
     try {
@@ -61216,7 +61216,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         box.hidden = !f.count;
         if (!f.count) return;
         get("frameValues").textContent = tr("FPS \xB7 \u0441\u0442\u0430\u0440\u0442 {0}   /   \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u044F\u044F \u0441\u0435\u043A\u0443\u043D\u0434\u0430 {1}", Math.round(f.first / Math.min(f.count, 3)), Math.round(f.last));
-        get("frameLow").textContent = tr("\u041C\u0438\u043D\u0438\u043C\u0443\u043C \u0437\u0430 \u0441\u0435\u043A\u0443\u043D\u0434\u0443 \xB7 {0} FPS \u043D\u0430 {1} \xB7 {2} \xB7 \u043A\u0430\u0434\u0440\u043E\u0432 \u0434\u043E\u043B\u044C\u0448\u0435 50 \u043C\u0441 \u2014 {3}", Math.round(f.worst), unitText(f.where, "\u043C"), f.width === 1216 ? f.height + "p" : f.width === 1280 ? "720p" : "Full HD", f.slow);
+        get("frameLow").textContent = tr("\u041C\u0438\u043D\u0438\u043C\u0443\u043C \u0437\u0430 \u0441\u0435\u043A\u0443\u043D\u0434\u0443 \xB7 {0} FPS \u043D\u0430 {1} \xB7 {2} \xB7 \u043A\u0430\u0434\u0440\u043E\u0432 \u0434\u043E\u043B\u044C\u0448\u0435 50 \u043C\u0441 \u2014 {3}", Math.round(f.worst), unitText(f.where, "\u043C"), f.width === 960 ? f.height + "p" : f.width === 1280 ? "720p" : "Full HD", f.slow);
       }, streamAround = function(s) {
         if (!endless) return;
         updRoad.ensure(s);
@@ -62996,7 +62996,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         }
         const preferred = +readPref("cabinAA", 0);
         applyCabinAA(preferred <= maxAA ? preferred : maxAA >= 2 ? 2 : 0);
-        selectLimit(+readPref("limit", 0));
+        selectLimit(+readPref("limit", phoneLayout ? 30 : 0));
         for (const b of get("fpsLimits").children) b.onclick = () => {
           selectLimit(+b.value);
           writePref("limit", frameLimit);
