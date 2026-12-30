@@ -45113,7 +45113,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
           target.copy(beamCam.position).add(U.aim.value);
           target.y += 0.045;
           beamCam.lookAt(target);
-          const size = detail.compactShadows ? 480 : N;
+          const size = detail.compactShadows ? 320 : N;
           U.beamSpan.value = size / H;
           renderTile(beamCam, beamMatrix, 0, 0, size * 2, size, state.s - 73, state.s + 73);
           U.shadowOn.value = 1;
@@ -46355,24 +46355,24 @@ float lampShadow(int i,vec3 p,vec3 n) {
         }
         const empty = story && trackDistance(s0) >= 30300 && trackDistance(s0 + blockLength) <= waveForestStart;
         if (!empty) for (const side of [-1, 1]) {
-          for (let j = 0; j < 10; j++) {
-            const s = s0 + (j + rand()) * 3.6;
-            const pine = rand() < 0.53;
-            place(pine ? 5 + int(4) : int(5), s, side, between(7.43, 10.63), between(0.72, 1.2), between(0.75, 1.39), between(0.86, 1.16));
+          for (let j = 0; j < 5; j++) {
+            const s = s0 + (j + rand()) * 7.2;
+            const pine = rand() < 0.55;
+            place(pine ? 5 + int(4) : int(5), s, side, between(7.43, 10.63), between(0.76, 1.24), between(0.78, 1.39), between(0.86, 1.16));
           }
-          for (let j = 0; j < 7; j++) {
+          for (let j = 0; j < 3; j++) {
             const s = s0 + between(0, 36);
-            place(int(5), s, side, between(7.08, 12.21), between(0.3, 0.67), between(0.18, 0.58), between(0.81, 1.14));
+            place(int(5), s, side, between(7.08, 12.21), between(0.32, 0.67), between(0.2, 0.58), between(0.81, 1.14));
           }
-          for (let j = 0; j < 14; j++) {
-            const s = s0 + (j + rand()) * (36 / 14);
+          for (let j = 0; j < 6; j++) {
+            const s = s0 + (j + rand()) * 6;
             place(rand() < 0.45 ? 5 + int(4) : int(5), s, side, between(10.3, 16), between(0.87, 1.35), between(0.8, 1.57), between(0.49, 0.82));
           }
-          for (let j = 0; j < 64; j++) {
+          for (let j = 0; j < 18; j++) {
             const s = s0 + between(0, 36), x = between(15.2, 46);
-            place(10 + int(4), s, side, x, between(0.64, 1.54), between(0.6, 1.45), between(0.35, 0.67), 0.15);
+            place(10 + int(4), s, side, x, between(0.7, 1.62), between(0.66, 1.5), between(0.35, 0.67), 0.15);
           }
-          for (let j = 0; j < 22; j++) {
+          for (let j = 0; j < 8; j++) {
             const s = s0 + between(0, 36);
             place(9, s, side, between(6.42, 12.11), between(0.32, 1), between(0.32, 1.03), between(0.51, 0.91), 0.42);
           }
@@ -49215,10 +49215,12 @@ vec3 winterLightingParts(vec3 p,vec3 n,float beamThrough,float air,out float dir
  vec3 front=-d*inversesqrt(d2);
  float nd=clamp(dot(n,front),0.,1.);
  float head=lampPair(d);
- head*=beamThrough*min(1.3,350./d2)*mix(min(1.33,nd*11.),.876,air);
+ head*=beamThrough*min(1.65,520./d2)*mix(min(1.38,nd*11.),.89,air);
  if(head>.001) head*=headShadow(p,n);
  directBeam=head;
- vec3 light=head*vec3(1.,.84,.706);
+ vec3 light=head*vec3(1.,.875,.745);
+ // Subtle crisp moonlight fill so mountains, snow banks, and tree silhouettes stay legible at night.
+ light+=vec3(.018,.026,.042)*mix(.62+.38*max(0.,n.y),.85,air);
  for(int i=0;i<6;i++) {
    vec4 L=lamps[i];
    if(L.w<0.)continue;
@@ -49228,7 +49230,7 @@ vec3 winterLightingParts(vec3 p,vec3 n,float beamThrough,float air,out float dir
    float inv=inversesqrt(rad);
    float vis=mix(clamp(dot(v*inv,n),.0,1.),.92,air);
    float cone=smoothstep(-.05,.8,v.y*inv);
-   float k=(.35+.65*cone)*vis*60./(rad+5.)*(1.-smoothstep(230.,1250.,rad));
+   float k=(.35+.65*cone)*vis*88./(rad+5.)*(1.-smoothstep(260.,1250.,rad));
    if(k>.001) k*=lampShadow(i,p,n);
    light+=k*lampSurfaceColor(L.w);
  }
@@ -49248,7 +49250,7 @@ uniform bool unshadowedMist;
 uniform vec4 cachedRay[6];
 ${lampPathGLSL}
 float transmittance(float meters){
-  return exp(-meters*(.014+.005*skyGlow+.000053*meters))*
+  return exp(-meters*(.011+.004*skyGlow+.000040*meters))*
      (1.-smoothstep(.765*fogLimit,fogLimit,meters));
 }
 vec3 fogAtLamp(int i,vec3 r,float endT){
@@ -49299,7 +49301,7 @@ vec3 fogAtLamp(int i,vec3 r,float endT){
  float density=1.+.115*sin(dot(p,vec3(.71,.91,.31))-.55*airTime)
                    +.07*sin(dot(p,vec3(-1.3,1.08,.63))-.33*airTime);
  vec3 tint=lamp.w>1.5?${lastLantern ? "streetHue(lamp.w)" : "roseLamp"}*1.34:mix(vec3(.86,.917,1.),vec3(1.54,.67,.193),lamp.w);
- return tint*(.155*density*integral*(hi-lo)/(b*float(taps))*(unshadowedMist?cachedRay[i].w:transmittance(lampDistance(dist))));
+ return tint*(.195*density*integral*(hi-lo)/(b*float(taps))*(unshadowedMist?cachedRay[i].w:transmittance(lampDistance(dist))));
 }
 ${lastLantern ? `
 // Integrate two overlapping ellipsoids of scattered light along the camera
@@ -49331,15 +49333,14 @@ vec3 winterFog(vec3 c,vec3 p) {
  vec3 ray=p-cameraPosition;
  float len=length(ray); vec3 r=ray/max(.001,len);
  float scatter=max(0.,dot(aim,r));
- vec3 haze=vec3(.028,.026,.023)*pow(scatter,34.)*(1.-exp(-len*.044));
+ vec3 haze=vec3(.042,.039,.035)*pow(scatter,30.)*(1.-exp(-len*.042));
  for(int i=0;i<6;i++)haze+=fogAtLamp(i,r,len);
  ${lastLantern ? "if(wordCenter.w>0.)haze+=mistAtWords(r,len);" : ""}
- // Converge to a single, almost black air colour on the trees, snow
- // and sky dome. The low mist dies away above the horizon. Keep the
- // lamp integral intact, including partial occlusion on nearby boughs.
+ // Converge to a deep winter-blue night sky air on distant trees, snow
+ // and sky dome so depth reads cleanly without crushing shadows to black.
  float through=transmittance(len);
  float low=1.-smoothstep(-.035,.225,r.y);
- vec3 air=vec3(.00020,.00029,.00044)+clearing*low*vec3(.00155,.00185,.00215);
+ vec3 air=vec3(.0016,.0024,.0042)+clearing*low*vec3(.0028,.0034,.0042);
  return c*through+haze+air*(1.-through);
 }`;
     const lightUniforms = { beamMap: { value: reflectorMap() }, clearing: { value: 0 }, airTime: { value: 0 }, fogLimit: { value: 109 }, car: { value: V() }, aim: { value: V() }, beamUp: { value: V(0, 1, 0) }, lamps: { value: Array.from({ length: 6 }, () => new T.Vector4()) }, skyGlow: { value: 1 } };
@@ -54479,7 +54480,7 @@ vec4 wipeMarks(vec2 p){
         let a = new T.DirectionalLight(16777215, 1);
         a.castShadow = true;
         a.userData.fullShadowSize = size;
-        const edge = detail.compactShadows ? 512 : Math.min(size, 768);
+        const edge = detail.compactShadows ? 384 : Math.min(size, 768);
         a.shadow.mapSize.set(edge, edge);
         Object.assign(a.shadow.camera, { left: -1.32, right: 1.32, bottom: -1.25, top: 1.25, near: 0.1, far: 16 });
         a.shadow.normalBias = 15e-4;
@@ -54556,7 +54557,7 @@ vec4 wipeMarks(vec2 p){
         toLocal.copy(shellQ).invert();
         for (let i = 0; i < lampsInside.length; i++) {
           const L = lampsInside[i], lp = sorted[i];
-          const edge = detail.compactShadows ? 640 : L.userData.fullShadowSize;
+          const edge = detail.compactShadows ? 384 : L.userData.fullShadowSize;
           if (L.shadow.mapSize.x !== edge) {
             L.shadow.mapSize.set(edge, edge);
             L.shadow.map?.dispose();
@@ -55438,7 +55439,8 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         j[i * 4] = rnd();
         j[i * 4 + 1] = rnd();
         j[i * 4 + 2] = rnd();
-        j[i * 4 + 3] = i < slots ? i % 6 ? 1 : 0 : 2;
+        // Keep ~25% of far ambient snowflakes for lighter, clearer snowfall.
+        j[i * 4 + 3] = i < slots ? i % 6 ? 1 : 0 : i % 4 === 0 ? 2 : 99;
       }
       let sequence = 879153;
       const nextFlake = () => (sequence = Math.imul(sequence, 1664525) + 1013904223 >>> 0) / 4294967296;
@@ -55446,7 +55448,8 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         j[i * 4] = nextFlake();
         j[i * 4 + 1] = nextFlake();
         j[i * 4 + 2] = nextFlake();
-        j[i * 4 + 3] = 3;
+        // Keep ~25% of near snowflakes.
+        j[i * 4 + 3] = i % 4 === 0 ? 3 : 99;
       }
       g.setAttribute("seed", new T.InstancedBufferAttribute(j, 4));
       const origins = new T.InstancedBufferAttribute(births, 4).setUsage(T.DynamicDrawUsage);
@@ -55477,7 +55480,9 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
    return vec3(spread.x,up,spread.y)*influence;
  }
  void main(){
-  kind=seed.w;coord=uv-.5;shift=seed.y;vec3 q;float radius=0.;
+  kind=seed.w;
+  if(kind>3.5){gl_Position=vec4(3.,3.,1.,1.);return;}
+  coord=uv-.5;shift=seed.y;vec3 q;float radius=0.;
   float x=seed.x,y=seed.y,z=seed.z;
   vec3 travel=vec3(0.);
   if(kind<1.5){
@@ -55530,12 +55535,12 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
     float side=abs(dot(q.xz-car.xz,vec2(-aim.z,aim.x)));
     float clear=max(smoothstep(.35,1.08,forward),smoothstep(.93,1.4,side));
     clear=max(clear,1.-smoothstep(-3.9,-2.8,forward));
-    radius=.009+.018*fract(z*879.);
-    alpha=.46*smoothstep(.0,.6,q.y-ground)*(1.-smoothstep(27.,48.,length(q-car)))*clear;
+    radius=.008+.014*fract(z*879.);
+    alpha=.30*smoothstep(.0,.6,q.y-ground)*(1.-smoothstep(27.,48.,length(q-car)))*clear;
     alpha*=1.-smoothstep(10.,16.,q.z-car.z);
     if(nearFlake) {
-      radius*=.81;
-      alpha*=.76*(1.-smoothstep(6.7,10.,abs(q.x-car.x)))*
+      radius*=.78;
+      alpha*=.58*(1.-smoothstep(6.7,10.,abs(q.x-car.x)))*
          (1.-smoothstep(9.,15.7,car.z-q.z))*(1.-smoothstep(4.,6.8,q.z-car.z))*
          (1.-smoothstep(5.5,6.99,q.y-ground));
     }
@@ -56359,7 +56364,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
     }
     let userYaw = 0, lookUp = 0, userRoll = 0, peek = false, offline = false;
     let inspectMirror = 0;
-    const renderer = new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: "high-performance", alpha: true });
+    const renderer = new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: false, powerPreference: "high-performance", alpha: false });
     document.getElementById("stage").append(renderer.domElement);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;

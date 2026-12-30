@@ -679,6 +679,13 @@ body.drive:not(.hud-hidden) #r34-hud-extra {
 
 
 /* ── Redesigned Mobile Touch Buttons (Item 11) ───────────────────────────── */
+body.drive #stage,
+html.handheld #touch button {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
 html.handheld #touch button {
   background: rgba(11, 14, 20, 0.72) !important;
   border: 1px solid rgba(255, 255, 255, 0.24) !important;
