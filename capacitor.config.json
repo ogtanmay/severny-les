@@ -1,0 +1,8 @@
+{
+  "appId": "com.routesofkashmir.game",
+  "appName": "Routes of Kashmir",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
