@@ -47094,6 +47094,34 @@ float lampShadow(int i,vec3 p,vec3 n) {
       if (!streaming) state = 3061046;
       const wind = powderFlow(THREE, roadX2, halfWidth);
       const uniforms = Object.assign({}, lightUniforms2, wind.maps, { rearWindOff, snowGrain: { value: snowTexture() }, roadProfile: { value: profileTex } });
+      if (gulmarg) {
+        const loader = new THREE.TextureLoader();
+        const mkFallback = (r, g, b, srgb = true) => {
+          const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1);
+          if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+          t.needsUpdate = true;
+          return t;
+        };
+        const bindTex = (key, url, r, g, b, srgb) => {
+          const fb = mkFallback(r, g, b, srgb);
+          uniforms[key] = { value: fb };
+          loader.load(url, (tex) => {
+            if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.minFilter = THREE.LinearMipmapLinearFilter;
+            tex.magFilter = THREE.LinearFilter;
+            tex.generateMipmaps = true;
+            tex.anisotropy = 4;
+            tex.needsUpdate = true;
+            uniforms[key].value = tex;
+            fb.dispose();
+          });
+        };
+        bindTex("asphaltTex", "assets/gulmarg-asphalt.jpg", 36, 38, 42, true);
+        bindTex("asphaltMap", "assets/gulmarg-asphalt-map.jpg", 110, 128, 220, false);
+        bindTex("rockTex", "assets/gulmarg-rock.jpg", 46, 48, 44, true);
+        bindTex("slopeTex", "assets/gulmarg-slope.jpg", 42, 46, 34, true);
+      }
       const outerSteps = 10, outerCols = 2 * (outerSteps + 1);
       const vertexShader = LANTERN_VERTEX + `
     varying vec3 vSnowPosition, vSnowNormal;
@@ -47152,6 +47180,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
     varying vec3 rimPoint;
 #endif
     uniform sampler2D snowGrain;
+    ${gulmarg ? "uniform sampler2D asphaltTex, asphaltMap, rockTex, slopeTex;" : ""}
     varying vec3 vSnowPosition, vSnowNormal;
     varying vec4 vRoadData;
     varying vec2 vWear;
@@ -47220,15 +47249,24 @@ float lampShadow(int i,vec3 p,vec3 n) {
       // Kashmir highway: clean snow-free wet tarmac and crisp painted lines.
       float tar=1.-smoothstep(-.06,.16,shoulder);
       float snowOnly=1.-tar;
-      vec3 asphalt=vec3(${gulmarg ? ".062,.066,.074" : ".055,.053,.052"})*(1.+.65*fine.a+.25*crust.b);
+      ${gulmarg ? `vec3 aspA=texture2D(asphaltTex,uv*.34).rgb;
+      vec3 aspB=texture2D(asphaltTex,vec2(uv.y*.093+uv.x*.051,-uv.x*.087+uv.y*.041)).rgb;
+      vec3 aspMap=texture2D(asphaltMap,uv*.22).rgb;
+      vec3 asphalt=mix(aspA,aspB,.36)*mix(.74,1.08,aspMap.b)*1.16;
+      float trackDark=smoothstep(.45,.0,abs(abs(uv.x)-.82))*.24+smoothstep(.55,.0,abs(abs(uv.x)-1.55))*.14;
+      asphalt*=1.-trackDark;` : `vec3 asphalt=vec3(.055,.053,.052)*(1.+.65*fine.a+.25*crust.b);`}
       float aw=fwidth(uv.x)+.004;
       float dash=step(fract(uv.y/6.),.5);
       float centre=snowBand(uv.x,.075,aw)*dash;
       float sideLine=snowBand(shoulder+.92,.06,aw);
-      float wear=.58+.42*smoothstep(-.25,.2,crust.b+fine.b);
-      asphalt=mix(asphalt,vec3(${gulmarg ? ".86,.78,.56" : ".78,.50,.035"}),centre*wear);
-      asphalt=mix(asphalt,vec3(.74,.76,.78),sideLine*wear);
-      base=mix(base,asphalt,tar);
+      float wear=.62+.38*smoothstep(-.25,.2,crust.b+fine.b);
+      asphalt=mix(asphalt,vec3(${gulmarg ? ".92,.76,.32" : ".78,.50,.035"}),centre*wear);
+      asphalt=mix(asphalt,vec3(${gulmarg ? ".82,.85,.88" : ".74,.76,.78"}),sideLine*wear);
+      ${gulmarg ? `vec3 gRock=texture2D(rockTex,worldUV*.24).rgb*1.12;
+      vec3 gSlope=texture2D(slopeTex,worldUV*.16).rgb*1.15;
+      vec3 gBank=mix(gRock,gSlope,smoothstep(1.2,4.4,shoulder));
+      gBank*=mix(.76,1.,smoothstep(.0,1.4,shoulder));
+      base=mix(gBank,asphalt,tar);` : `base=mix(base,asphalt,tar);`}
       vec2 roughness=(.088+.23*foot+.043*forest)*crust.rg+
                      (.082+.093*foot)*fine.rg+.085*lumps.rg;
       roughness.x+=fade*scuff.r*(.085+.15*pressure);
@@ -47239,13 +47277,13 @@ float lampShadow(int i,vec3 p,vec3 n) {
       vec3 broad=normalize(vec3(-sign(vRoadData.x)*.50*(1.-crest),1.,0.));
       vec3 slope=mix(N,broad,verge*mix(.79,.90,crest));
       roughness*=1.-.56*verge;
-      roughness*=1.-${gulmarg ? ".72" : ".6"}*tar;
+      roughness*=1.-${gulmarg ? ".78" : ".6"}*tar;
       vec3 normalSnow=normalize(slope+vec3(roughness.x,0.,roughness.y));
       float scatter=.24*verge*(1.-smoothstep(1.3,3.8,shoulder));
       vec3 lit=winterIncident(P,normalSnow,beamTransmission,scatter)*base;
       float openSnow=smoothstep(2.,21.,vGlade)*smoothstep(.4,5.,shoulder)*(1.-.88*forest);
       lit+=base*vec3(.014,.020,.030)*openSnow*max(normalSnow.y,0.);
-      // Smooth ice in ruts and damp rain-slick asphalt reflections.
+      // Smooth ice in ruts and rain-slick puddle reflections on Gulmarg.
       vec3 eye=normalize(cameraPosition-P);
       float shine=0.;
       for(int i=0;i<6;i++) {
@@ -47254,13 +47292,29 @@ float lampShadow(int i,vec3 p,vec3 n) {
         if(len2>=1250.)continue;
         vec3 h=normalize(eye+l*inversesqrt(len2));
         float angle=max(dot(normalSnow,h),0.);
-        shine+=pow(angle,${gulmarg ? "42." : "62."})*min(1.,132./len2)*(1.-smoothstep(230.,1250.,len2));
+        shine+=pow(max(angle,.001),${gulmarg ? "36." : "62."})*min(1.,132./len2)*(1.-smoothstep(230.,1250.,len2));
       }
-      ${gulmarg ? `float ndv=clamp(dot(normalSnow,eye),0.,1.);
-      float fresnel=pow(max(1.-ndv,.001),3.4);
-      float damp=smoothstep(-.2,.45,lumps.b+.45*scuff.b+.25*fine.a);
-      lit+=vec3(.16,.21,.29)*fresnel*tar*(.28+.52*damp);
-      lit+=vec3(.78,.56,.34)*shine*tar*(.35+.55*damp);` : ""}
+      ${gulmarg ? `float puddleNoise=sin(uv.y*.13+uv.x*.58)*cos(uv.y*.07-uv.x*.39)*.5+.5;
+      float puddle=smoothstep(.46,.78,aspMap.r*.70+puddleNoise*.38+trackDark*.95);
+      vec3 rNorm=normalize(mix(normalSnow,normalize(slope),puddle*.88));
+      ${phoneLayout ? "" : "rNorm=normalize(rNorm+vec3(sin(uv.x*9.+airTime*2.1)*.007,0.,cos(uv.y*9.-airTime*1.7)*.007)*puddle);"}
+      vec3 refDir=reflect(-eye,rNorm);
+      float rAz=(abs(refDir.x)+abs(refDir.z)>1e-4)?atan(refDir.x,-refDir.z):0.;
+      vec2 refUV=vec2(fract(rAz*.15915494+.21),clamp(.26+max(refDir.y,.004)*1.42,.01,.99));
+      vec3 skyRef=texture2D(mountainPano,refUV).rgb*1.08;
+      float ndv=clamp(dot(rNorm,eye),0.,1.);
+      float fresnel=mix(.05,.96,pow(max(1.-ndv,.001),3.8));
+      float refAmt=clamp(fresnel*mix(.34,.96,puddle)*tar,0.,.84);
+      lit=mix(lit,lit*.44,puddle*tar*.65);
+      lit=mix(lit,skyRef,refAmt);
+      vec3 sHalf=normalize(eye+gSunDir);
+      float sRough=mix(28.,195.,puddle);
+      float sSpec=pow(max(dot(rNorm,sHalf),.001),sRough);
+      lit+=vec3(2.15,1.52,.86)*sSpec*tar*mix(.24,1.15,puddle);
+      // Wet sheen on fractured Himalayan slate shoulders catching the sunbreak
+      float rockSheen=pow(max(dot(normalSnow,sHalf),.001),18.)*(1.-tar)*smoothstep(3.8,.2,shoulder);
+      lit+=vec3(.78,.62,.42)*rockSheen*.16;
+      lit+=vec3(.92,.66,.40)*shine*tar*mix(.38,1.18,puddle);` : ""}
       float micro=smoothstep(.32,.498,fine.a)*smoothstep(.10,.36,crust.b)*snowOnly;
       lit*=1.+(.042+.28*pressure*snowOnly)*shine+micro*.33;
       ${lastLantern ? `      if(lanternArc.w>0.){
@@ -49268,6 +49322,7 @@ uniform vec3 car,aim,beamUp;
 ${LOW_BEAM}
 uniform vec4 lamps[6];
 uniform float skyGlow,clearing;
+${gulmarg ? "uniform sampler2D mountainPano;\nconst vec3 gSunDir=normalize(vec3(-.06,.18,-.98));" : ""}
 vec3 winterLightingParts(vec3 p,vec3 n,float beamThrough,float air,out float directBeam) {
  vec3 d=p-car;
 
@@ -49279,8 +49334,10 @@ vec3 winterLightingParts(vec3 p,vec3 n,float beamThrough,float air,out float dir
  if(head>.001) head*=headShadow(p,n);
  directBeam=head;
  vec3 light=head*vec3(1.,.875,.745);
- // Blue-hour overcast mountain twilight fill on Gulmarg, crisp moonlight fill on Winter.
- light+=${gulmarg ? "vec3(.135,.168,.225)*mix(.66+.34*max(0.,n.y),.88,air)" : "vec3(.018,.026,.042)*mix(.62+.38*max(0.,n.y),.85,air)"};
+ // Sun-breaking overcast blue-hour twilight fill on Gulmarg, crisp moonlight fill on Winter.
+ ${gulmarg ? `light+=vec3(.115,.155,.225)*mix(.58+.42*max(0.,n.y),.88,air);
+ float gSunN=smoothstep(-.18,.92,dot(n,gSunDir));
+ light+=vec3(.72,.54,.33)*(.18+.82*gSunN)*mix(.52,.95,smoothstep(-.05,.38,n.y))*(1.-.28*air);` : `light+=vec3(.018,.026,.042)*mix(.62+.38*max(0.,n.y),.85,air);`}
  for(int i=0;i<6;i++) {
    vec4 L=lamps[i];
    if(L.w<0.)continue;
@@ -49400,23 +49457,37 @@ vec3 winterFog(vec3 c,vec3 p) {
  // and sky dome so depth reads cleanly without crushing shadows to black.
  float through=transmittance(len);
  float low=1.-smoothstep(-.035,.225,r.y);
- vec3 air=${gulmarg ? "mix(vec3(.085,.12,.185),vec3(.24,.30,.39),low)+clearing*low*vec3(.05,.055,.065)" : "vec3(.0016,.0024,.0042)+clearing*low*vec3(.0028,.0034,.0042)"};
- ${gulmarg ? `if(len>108.){
-  float a=atan(r.x,-r.z);
-  float clouds=.5+.5*sin(a*5.2+r.y*18.)*cos(a*3.1-r.y*11.);
-  vec3 skyGrad=mix(vec3(.23,.29,.38),vec3(.075,.115,.195),smoothstep(.0,.34,r.y));
-  skyGrad=mix(skyGrad,vec3(.30,.35,.43),clouds*.22*smoothstep(.02,.28,r.y));
-  float ridge=.11+.035*sin(a*2.3+1.)+.022*sin(a*6.1)+.008*abs(sin(a*23.))+.004*sin(a*71.);
-  float ridgeBack=.155+.042*sin(a*1.7+2.2)+.028*sin(a*4.8);
-  vec3 farMtn=vec3(.11,.145,.205);
-  air=mix(skyGrad,farMtn,1.-smoothstep(ridgeBack-.004,ridgeBack+.004,r.y));
-  float snowCap=smoothstep(ridge-.055,ridge-.008,r.y+.012*sin(a*47.)+.007*sin(a*113.));
-  vec3 rock=mix(vec3(.055,.072,.102),vec3(.28,.33,.40),snowCap);
-  air=mix(air,rock,1.-smoothstep(ridge-.002,ridge+.002,r.y));
+ ${gulmarg ? `float sunDot=max(0.,dot(r,gSunDir));
+ haze+=vec3(.62,.44,.22)*pow(max(sunDot,.001),9.)*.16*(1.-exp(-len*.018));
+ haze+=vec3(1.1,.82,.48)*pow(max(sunDot,.001),46.)*.22*(1.-through);` : ""}
+ vec3 air=${gulmarg ? "mix(vec3(.078,.110,.168),vec3(.155,.195,.255),low)+clearing*low*vec3(.025,.030,.038)" : "vec3(.0016,.0024,.0042)+clearing*low*vec3(.0028,.0034,.0042)"};
+ ${gulmarg ? `if(through<.92){
+  float az=(abs(r.x)+abs(r.z)>1e-4)?atan(r.x,-r.z):0.;
+  vec2 pUv=vec2(fract(az*.15915494+.21),clamp(.26+r.y*1.42,.01,.99));
+  vec3 pano=texture2D(mountainPano,pUv).rgb*1.04;
+  float skyBlend=smoothstep(-.10,-.005,r.y);
+  air=mix(air,pano,skyBlend);
  }` : ""}
  return c*through+haze+air*(1.-through);
 }`;
     const lightUniforms = { beamMap: { value: reflectorMap() }, clearing: { value: 0 }, airTime: { value: 0 }, fogLimit: { value: 109 }, car: { value: V() }, aim: { value: V() }, beamUp: { value: V(0, 1, 0) }, lamps: { value: Array.from({ length: 6 }, () => new T.Vector4()) }, skyGlow: { value: 1 } };
+    if (gulmarg) {
+      const fallback = new T.DataTexture(new Uint8Array([82, 106, 136, 255]), 1, 1);
+      fallback.colorSpace = T.SRGBColorSpace;
+      fallback.needsUpdate = true;
+      lightUniforms.mountainPano = { value: fallback };
+      new T.TextureLoader().load("assets/gulmarg-pano.jpg", (tex) => {
+        tex.colorSpace = T.SRGBColorSpace;
+        tex.wrapS = T.RepeatWrapping;
+        tex.wrapT = T.ClampToEdgeWrapping;
+        tex.minFilter = T.LinearFilter;
+        tex.magFilter = T.LinearFilter;
+        tex.generateMipmaps = false;
+        tex.needsUpdate = true;
+        lightUniforms.mountainPano.value = tex;
+        fallback.dispose();
+      });
+    }
     if (lastLantern) {
       lightUniforms.lanternArc = lanternArc;
       lightUniforms.wordCenter = { value: new T.Vector4(0, 0, 0, 0) };
@@ -51442,24 +51513,75 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
       if (gulmarg) {
         rows.forEach((place, i) => world.children[world.children.length - rows.length + i].visible = false);
         stones.visible = false;
-        const wire = [0.03, 0.05, 0.035];
-        const fence = [[box(0.07, 1.25, 0.07, 0, 0.62, 0), wire], [box(0.13, 0.07, 0.13, 0, 1.28, 0), [0.78, 0.81, 0.86]]];
-        for (const y of [0.3, 0.62, 0.94, 1.2]) fence.push([box(0.02, 0.025, 2.5, 0, y, -1.25), wire]);
-        fence.push([box(0.05, 0.035, 2.5, 0, 1.235, -1.25), [0.78, 0.81, 0.86]]);
-        const flowers = [];
-        for (let i = 0; i < 26; i++) {
-          const x = Math.sin(i * 2.4) * 0.75, z = Math.cos(i * 3.7) * 0.6, h = 0.25 + i % 5 * 0.09;
-          flowers.push([box(0.025, h, 0.025, x, h / 2, z), bark]);
-          flowers.push([new T.IcosahedronGeometry(0.09, 0).scale(1, 0.55, 1).translate(x, h, z), [0.78, 0.81, 0.86]]);
+        // Galvanized steel W-beam highway guardrail with amber retroreflective studs.
+        const postSteel = [0.13, 0.15, 0.18], railHi = [0.36, 0.39, 0.44], railLo = [0.22, 0.25, 0.29], studGlow = [1.92, 1.44, 0.42];
+        const rail = [
+          [box(0.08, 0.86, 0.11, 0.09, 0.43, 0), postSteel],
+          [box(0.11, 0.09, 0.08, 0.02, 0.67, 0), postSteel],
+          [box(0.035, 0.09, 2.52, -0.05, 0.77, -1.25), railHi],
+          [box(0.045, 0.10, 2.52, -0.01, 0.67, -1.25), railLo],
+          [box(0.035, 0.09, 2.52, -0.05, 0.57, -1.25), railHi],
+          [box(0.05, 0.06, 0.11, -0.075, 0.77, -0.02), studGlow]
+        ];
+        // Wet fractured Himalayan slate boulders & moss-dark scree clusters on left shoulder.
+        const boulders = [];
+        for (let i = 0; i < 14; i++) {
+          const x = Math.sin(i * 2.15) * 0.95, z = Math.cos(i * 3.1) * 0.75;
+          const r = 0.16 + i % 4 * 0.09, sy = 0.48 + i % 3 * 0.16;
+          const col = i % 3 === 0 ? [0.10, 0.11, 0.11] : i % 3 === 1 ? [0.14, 0.14, 0.13] : [0.11, 0.13, 0.10];
+          boulders.push([new T.DodecahedronGeometry(r, 0).scale(1.15, sy, 0.95).rotateY(i * 1.3).translate(x, r * sy * 0.45, z), col]);
+          if (i % 5 === 0) boulders.push([new T.IcosahedronGeometry(r * 0.55, 0).scale(1.2, 0.35, 1).translate(x, r * sy * 0.85, z), [0.58, 0.63, 0.70]]);
         }
-        const lodge = [[box(5, 2.4, 22, 0, 1.2, 0), [0.45, 0.2, 0.08]], [roofPart(6, 2.2, 22.6, 2.4), [0.03, 0.2, 0.14]], [roofPart(2.8, 1.02, 22.7, 3.62), [0.78, 0.81, 0.86]]];
-        for (let z = -9; z <= 9; z += 3) lodge.push([roofPart(2.4, 1.3, 1.6, 2.5).rotateY(Math.PI / 2).translate(1.9, 0, z), [0.45, 0.48, 0.5]], [box(0.06, 0.9, 1, 2.53, 1.3, z), [1.85, 1.5, 1.14]]);
+        // Dark wet timber Himalayan lodge with warm amber windows.
+        const lodge = [
+          [box(5.4, 2.5, 22, 0, 1.25, 0), [0.22, 0.14, 0.08]],
+          [roofPart(6.6, 2.3, 22.8, 2.5), [0.06, 0.11, 0.16]],
+          [roofPart(2.8, 0.85, 22.9, 3.85), [0.64, 0.69, 0.76]]
+        ];
+        for (let z = -9; z <= 9; z += 3) lodge.push(
+          [roofPart(2.4, 1.3, 1.6, 2.5).rotateY(Math.PI / 2).translate(2, 0, z), [0.26, 0.29, 0.33]],
+          [box(0.06, 0.92, 1.02, 2.73, 1.32, z), [2.05, 1.56, 0.95]]
+        );
+        // Reflective yellow/black chevron curve warning signs placed along curves.
+        const chevCanvas = document.createElement("canvas");
+        chevCanvas.width = 256, chevCanvas.height = 256;
+        const cg = chevCanvas.getContext("2d");
+        cg.fillStyle = "#16181c", cg.fillRect(0, 0, 256, 256);
+        cg.fillStyle = "#f2b800", cg.fillRect(10, 10, 236, 236);
+        cg.fillStyle = "#14161a";
+        cg.beginPath();
+        cg.moveTo(46, 10); cg.lineTo(138, 128); cg.lineTo(46, 246);
+        cg.lineTo(116, 246); cg.lineTo(208, 128); cg.lineTo(116, 10);
+        cg.closePath(); cg.fill();
+        const chevTex = new T.CanvasTexture(chevCanvas);
+        chevTex.colorSpace = T.SRGBColorSpace;
+        const chevMat = new T.ShaderMaterial({
+          side: T.DoubleSide,
+          uniforms: { ...lightUniforms, face: { value: chevTex } },
+          vertexShader: vertex,
+          fragmentShader: WORLD_LIGHT + `uniform sampler2D face;varying vec3 P,N;varying vec2 vUv;void main(){vec3 c=texture2D(face,vUv).rgb;vec3 lit=winterLight(P,normalize(N));gl_FragColor=vec4(winterFog(c*(lit*1.25+vec3(.12,.14,.16)),P),1.);\n#include <colorspace_fragment>\n}`
+        });
+        const chevGeo = new T.PlaneGeometry(0.56, 0.56);
+        chevGeo.setAttribute("albedo", new T.Float32BufferAttribute(new Float32Array(12), 3));
+        const chevPostGeo = box(0.055, 1.35, 0.055, 0, -0.78, -0.04);
+        const chevPostMat = new T.MeshBasicMaterial({ color: 0x262b30 });
+        const chevPool = Array.from({ length: lightPhone ? 10 : 16 }, () => {
+          const g = new T.Group();
+          const board = new T.Mesh(chevGeo, chevMat);
+          const post = new T.Mesh(chevPostGeo, chevPostMat);
+          g.add(board, post);
+          g.visible = false;
+          g.frustumCulled = false;
+          world.add(g);
+          return g;
+        });
         rows.length = 0;
         rows.push(
-          row(model(fence), n2(52), 2.5, (n) => ({ z: n * 2.5, side: 1, out: 1.6 })),
-          row(model(flowers), n2(80), 1.4, (n) => ({ z: n * 1.4, side: -1, out: 1.5 + (n * 7 % 5 + 5) % 5 * 0.45 })),
+          row(model(rail), n2(56), 2.5, (n) => ({ z: n * 2.5, side: 1, out: 1.48 })),
+          row(model(boulders), n2(72), 1.8, (n) => ({ z: n * 1.8, side: -1, out: 1.35 + (n * 7 % 5 + 5) % 5 * 0.42 })),
           row(model(lodge), 2, 240, (n) => ({ z: n * 240 + 75, side: -1, out: 14 }))
         );
+        rows._chevrons = chevPool;
       }
       const spacing = 160, m4 = new T.Matrix4(), q = new T.Quaternion(), up = V(0, 1, 0), one = V(1, 1, 1), at = V();
       let key = null;
@@ -51483,6 +51605,23 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
           const mesh = signs[slot];
           mesh.position.set(roadX(z) + off, roadSurface(z, off).worldHeight + 0.75, -z);
           mesh.rotation.y = -Math.atan(roadSlope(z)) + 0.18;
+        }
+        if (rows._chevrons) {
+          const pool = rows._chevrons, cStep = 9, cFirst = Math.floor(s / cStep);
+          let used = 0;
+          for (let i = 0; i < 16 && used < pool.length; i++) {
+            const z = (cFirst + i) * cStep;
+            const bend = roadSlope(z + 7) - roadSlope(z - 7);
+            if (Math.abs(bend) < 0.065) continue;
+            const outSide = bend > 0 ? -1 : 1;
+            const off = outSide * (roadSurface(z, outSide).edge + 1.15);
+            const g = pool[used++];
+            g.visible = true;
+            g.position.set(roadX(z) + off, roadSurface(z, off).worldHeight + 1.12, -z);
+            g.rotation.y = -Math.atan(roadSlope(z)) + (bend > 0 ? 0.22 : -0.22);
+            g.scale.x = bend > 0 ? 1 : -1;
+          }
+          for (let i = used; i < pool.length; i++) pool[i].visible = false;
         }
       };
     }
@@ -55664,6 +55803,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
  vec3 rgb=outside*(1.-interior.a)+interior.rgb;
  // Photographic rolloff on direct lights, preserving detail below middle grey.
  rgb=max(vec3(.0),rgb);
+ ${gulmarg ? "rgb=mix(rgb*vec3(1.04,1.01,1.03)+vec3(.003,.002,.001),rgb,interior.a);" : ""}
  rgb=mix(rgb*.76,rgb,interior.a);
  rgb=(rgb*(1.73*rgb+.21))/(rgb*(1.87*rgb+.925)+.147);
  rgb*=(1.-.49*rd)*(1.-actionLens*.39*r2*r2);
@@ -56965,7 +57105,7 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       const sky = 0.45 + 0.21 * cos(0.031 * s - 0.46) + 0.12 * sin(0.069 * s);
       lightUniforms.skyGlow.value = sky;
       lightUniforms.clearing.value = smoothEdge(1, 23, (gladeWidth(s, -1) + gladeWidth(s, 1)) * 0.5);
-      world.background = skyBase.setRGB(0.035 + 0.104 * sky, 0.044 + 0.106 * sky, 0.061 + 0.109 * sky);
+      world.background = gulmarg ? skyBase.setRGB(0.085, 0.12, 0.175) : skyBase.setRGB(0.035 + 0.104 * sky, 0.044 + 0.106 * sky, 0.061 + 0.109 * sky);
       updRoad.ensure?.(s);
       updForest(t, s);
     }
