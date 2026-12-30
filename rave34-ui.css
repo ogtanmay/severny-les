@@ -763,4 +763,23 @@ body.hud-hidden #r34-fps {
   display: none !important;
 }
 
+/* Three-second mobile ignition hold. */
+#startHint { display: none; }
+#start[data-igniting] {
+  background: linear-gradient(90deg, #ffd2a4 0%, #ffc489 var(--ignition-progress, 0%), #d98248 var(--ignition-progress, 0%), #d98248 100%) !important;
+  transform: translateY(1px);
+}
+html.handheld #startHint {
+  display: block;
+  flex-basis: 100%;
+  padding-left: 2px;
+  color: var(--r34-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+html.handheld #start { min-height: 50px; }
+@media (prefers-reduced-motion: reduce) {
+  html.handheld #start { transition: none !important; }
+}
+
 
