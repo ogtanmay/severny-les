@@ -3,6 +3,7 @@ dist/
 .env
 .env.*
 !.env.example
+.vercel/
 
 # Android build output and local SDK paths
 android/.gradle/
