@@ -825,3 +825,32 @@ html.handheld #touch button.down {
   backdrop-filter: blur(14px) !important;
   font-family: var(--r34-font-body) !important;
 }
+
+/* Optional FPS counter (toggled in Settings) */
+#r34-fps {
+  position: fixed;
+  top: clamp(78px, 11vh, 110px);
+  left: var(--gutter);
+  z-index: 4;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: rgba(8, 10, 15, 0.72);
+  border: 1px solid var(--r34-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: var(--r34-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--r34-accent);
+  pointer-events: none;
+  white-space: nowrap;
+}
+#r34-fps[hidden] {
+  display: none !important;
+}
+body.hud-hidden #r34-fps {
+  opacity: 0.85;
+}
+

@@ -69,6 +69,7 @@
     instaWatermark: true,
     instaSpeed: 1,
     eye112: false,
+    showFps: false,
   };
 
   let prefs = { ...defaultPrefs };
@@ -549,6 +550,14 @@
         text: "For Insta",
         onclick: () => openInsta(true),
       }),
+      el("button", {
+        type: "button",
+        id: "r34-intro-fps",
+        class: "r34-seg-btn r34-action-btn",
+        "aria-pressed": String(!!prefs.showFps),
+        text: prefs.showFps ? "FPS: On" : "FPS: Off",
+        onclick: () => setShowFps(!prefs.showFps),
+      }),
     ]);
 
     if (modeAnchor && modeAnchor.parentNode) {
@@ -634,9 +643,41 @@
           applyGrade(next.id);
           e.currentTarget.textContent = "HDR: " + next.label.toUpperCase();
         },
+      }),
+      el("button", {
+        type: "button",
+        id: "r34-pause-fps",
+        "aria-pressed": String(!!prefs.showFps),
+        text: prefs.showFps ? "Show FPS · On" : "Show FPS · Off",
+        onclick: () => setShowFps(!prefs.showFps),
       })
     );
   }
+
+  /* ── FPS Counter Overlay & Synced Setting ───────────────────────────────── */
+  const fpsEl = el("div", {
+    id: "r34-fps",
+    hidden: !prefs.showFps,
+    "aria-live": "off",
+    text: "— FPS",
+  });
+  document.body.append(fpsEl);
+
+  const setShowFps = (enabled) => {
+    prefs.showFps = !!enabled;
+    fpsEl.hidden = !prefs.showFps;
+    const introFps = document.getElementById("r34-intro-fps");
+    if (introFps) {
+      introFps.setAttribute("aria-pressed", String(prefs.showFps));
+      introFps.textContent = prefs.showFps ? "FPS: On" : "FPS: Off";
+    }
+    const pauseFps = document.getElementById("r34-pause-fps");
+    if (pauseFps) {
+      pauseFps.setAttribute("aria-pressed", String(prefs.showFps));
+      pauseFps.textContent = prefs.showFps ? "Show FPS · On" : "Show FPS · Off";
+    }
+    savePrefs();
+  };
 
   /* ── 11. Car Stereo Modal (Trunk Subwoofer + E92 V8 + SoundCloud / Audius) */
   const subOutput = el("output", { text: `${prefs.subwoofer}%` });
@@ -1058,11 +1099,28 @@
   let driftHold = 0;
   let lastTick = performance.now();
 
+  let fpsFrames = 0;
+  let fpsLastSample = performance.now();
+
   const touchDown = (code) => !!document.querySelector(`#touch button[data-key="${code}"].down`);
 
   const tick = (now) => {
     const dt = Math.min(0.1, (now - lastTick) / 1000);
     lastTick = now;
+
+    if (prefs.showFps) {
+      fpsFrames++;
+      const elapsed = now - fpsLastSample;
+      if (elapsed >= 500) {
+        const fps = Math.round((fpsFrames * 1000) / elapsed);
+        fpsEl.textContent = `${fps} FPS`;
+        fpsFrames = 0;
+        fpsLastSample = now;
+      }
+    } else {
+      fpsFrames = 0;
+      fpsLastSample = now;
+    }
 
     const isDriving = document.body.classList.contains("drive");
     const isCrash = document.body.classList.contains("impact");

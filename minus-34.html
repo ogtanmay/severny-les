@@ -52935,7 +52935,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         previous: 0
       };
     }
-    function emitSnow(c, p, crossSpeed, depth, h2) {
+    function emitSnow(c, p, crossSpeed, depth, h2) { return 0;
       const sweep = p.side * crossSpeed;
       const movement = smoothEdge(1.7, 9.3, c.speed);
       const sideLoad = smoothEdge(0.65, 3.8, sweep) * movement;
