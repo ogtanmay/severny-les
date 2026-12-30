@@ -476,21 +476,14 @@
     try {
       road = localStorage.getItem("kashmir.road") || "winter";
     } catch {}
-    const roadLabels = { winter: "Road: Winter", gulmarg: "Road: Gulmarg", loop: "Road: Loop" };
     carGroup.append(el("button", {
       type: "button",
       class: "r34-seg-btn",
-      text: roadLabels[road] || "Road: Winter",
+      text: road === "gulmarg" ? "Road: Gulmarg" : "Road: Winter",
       onclick: () => {
         try {
-          const order = ["winter", "gulmarg", "loop"];
-          const next = order[(order.indexOf(road) + 1) % order.length];
-          localStorage.setItem("kashmir.road", next);
-          if (next === "loop") {
-            location.href = "./loop-circuit.html";
-          } else {
-            location.reload();
-          }
+          localStorage.setItem("kashmir.road", road === "gulmarg" ? "winter" : "gulmarg");
+          location.reload();
         } catch {
           toast("Can't switch roads: browser storage is blocked");
         }
