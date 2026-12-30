@@ -26,8 +26,9 @@
 <div class="tag">MP4 &nbsp; / &nbsp; 1920 × 1080 &nbsp; / &nbsp; 30 fps</div>
 <h2 id="movieTitle">Record run</h2><p id="movieDetail"></p>
 <div id="movieTrack" role="progressbar" aria-label="Export run" aria-valuemin="0" aria-valuemax="100" hidden><div id="movieBar"></div></div>
+<video id="moviePreview" controls autoplay loop playsinline muted hidden></video>
 <div id="movieControls">
-<a hidden class="primary" id="movieDownload" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download MP4</a>
+<a hidden class="primary" id="movieDownload" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span id="movieDownloadLabel">Download MP4</span></a>
 <button id="movieAgain" class="primary" hidden>Retry export</button><button id="movieClose">Close</button></div>
 </dialog>
 <div id="actions"><button id="motor" title="Audio · M" aria-label="Audio"><svg viewBox="0 0 24 24"><path d="M11 4 5.8 9H2.5v6h3.3l5.2 5Z"/><path id="motorWave" d="M15 8.5a5 5 0 0 1 0 7M18 5a9.5 9.5 0 0 1 0 14"/><path id="motorMute" d="m15 9 6 6m0-6-6 6"/></svg></button><button id="cameraMode" type="button" title="Third-person camera · C" aria-label="Switch camera view" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM7 7l1.5-3h7L17 7m-5 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/></svg><span class="btnLabel">Camera</span></button>
@@ -51,7 +52,7 @@
 </div><h1 dir="ltr">Routes of Kashmir</h1>
  <div class="row"><button id="start" class="primary"><kbd>W</kbd> Hit the gas <svg viewBox="0 0 20 20"><path d="M5 4l5 6-5 6M11 4l5 6-5 6"/></svg></button>
 <div class="keyBar"><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>S</kbd> Brake</span><span><kbd>Space</kbd> Handbrake</span></div></div>
-<div id="routeInfo"><button id="copyCode" title="Copy stage code"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M4 13H3V3h10v1"/></svg><span id="seedLabel"></span></button><button id="newRally">New stage</button><span id="miniBest"></span></div></div>
+<div id="routeInfo"><button id="copyCode" title="Copy stage code"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M4 13H3V3h10v1"/></svg><span id="seedLabel"></span></button><button id="newRally">New stage</button><button id="gulmargReelIntro" type="button" title="Auto-drive and record raw Gulmarg gameplay at highest graphics">Gulmarg Reel</button><span id="miniBest"></span></div></div>
 <div class="map"><svg id="mapView" viewBox="0 0 320 66" aria-label="Stage profile"></svg><div class="mapLegend"><span id="mapCaption">BMW E34 &nbsp; · &nbsp; RWD</span><span id="bestIntro"></span></div></div>
 </section>
 <section id="hud" hidden>
@@ -98,6 +99,7 @@
 <div class="options"><button id="assist" aria-pressed="true">Assist · On</button><button id="optic">Optics</button><button id="hidehud" aria-pressed="true">HUD</button><button id="wipe">Wipe once</button></div>
 <div id="movieTools">
 <button id="moviePause" title="MP4 · Full HD · 30 fps · Stereo" aria-keyshortcuts="V"><i aria-hidden="true"></i><strong id="moviePauseText">Record run</strong><kbd>V</kbd></button>
+<button id="gulmargReel" type="button" title="Auto-drive and record raw Gulmarg gameplay at highest graphics">Gulmarg Reel</button>
 <button id="movieRetry" hidden>Retry export</button><button id="movieLast" hidden>Latest MP4</button></div>
 <button id="openAudio"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 5v14M12 2v20M16 8v8M20 6v12"/></svg><strong>Audio</strong><small>Mix, filter, engine and exhaust</small><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
 <div id="cameraSettings" role="group" aria-labelledby="cameraTitle">

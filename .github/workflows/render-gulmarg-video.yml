@@ -1,0 +1,99 @@
+name: Render Gulmarg Raw Gameplay Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration_sec:
+        description: "Clip duration in seconds"
+        required: false
+        default: "15"
+        type: string
+      warmup_sec:
+        description: "Warmup drive before recording starts (seconds)"
+        required: false
+        default: "8"
+        type: string
+      resolution:
+        description: "Output resolution"
+        required: false
+        default: "1080p"
+        type: choice
+        options:
+          - "1080p"
+          - "720p"
+      fps:
+        description: "Frames per second"
+        required: false
+        default: "30"
+        type: choice
+        options:
+          - "30"
+          - "24"
+      msaa:
+        description: "Cockpit MSAA samples (4 = max quality, 2 = faster)"
+        required: false
+        default: "4"
+        type: choice
+        options:
+          - "4"
+          - "2"
+          - "0"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    name: Render Gulmarg MP4
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install build dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Check JavaScript syntax
+        run: npm run lint
+
+      - name: Build web bundle
+        run: npm run build
+
+      - name: Install ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -y
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+
+      - name: Install Playwright and Chromium (isolated in /tmp/pw)
+        run: |
+          mkdir -p /tmp/pw
+          npm --prefix /tmp/pw install --no-save playwright
+          /tmp/pw/node_modules/.bin/playwright install chromium
+          /tmp/pw/node_modules/.bin/playwright install-deps chromium
+
+      - name: Render raw Gulmarg gameplay video
+        env:
+          DURATION_SEC: ${{ inputs.duration_sec || '15' }}
+          WARMUP_SEC: ${{ inputs.warmup_sec || '8' }}
+          RESOLUTION: ${{ inputs.resolution || '1080p' }}
+          FPS: ${{ inputs.fps || '30' }}
+          MSAA: ${{ inputs.msaa || '4' }}
+        run: node scripts/render-gulmarg-video.mjs
+
+      - name: Upload Gulmarg gameplay MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gulmarg-raw-gameplay-${{ inputs.resolution || '1080p' }}-${{ inputs.fps || '30' }}fps
+          path: out/gulmarg-raw-gameplay.mp4
+          retention-days: 30
+          if-no-files-found: error

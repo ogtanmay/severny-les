@@ -58804,12 +58804,13 @@ function getWavePCM() {
         for (const encoder of [video, audio]) if (encoder && encoder.state !== "closed") encoder.close();
       }
     }
-    function rideRecorder({ get, click, mode, home, pause, flash, display, settings, checkpoint, replay }) {
+    function rideRecorder({ get, click, mode, home, pause, flash, display, settings, checkpoint, replay, autoTape, liveReel, isGulmarg }) {
       const panel = get("moviePanel"), record = get("movie"), inMenu = get("moviePause");
       const title = get("movieTitle"), detail2 = get("movieDetail"), track = get("movieTrack"), bar = get("movieBar");
       const link = get("movieDownload"), again = get("movieAgain"), last = get("movieLast"), close = get("movieClose");
+      const preview = get("moviePreview"), downloadLabel = get("movieDownloadLabel");
       const support = canExportRide();
-      let writing = false, tape = null, config = null, job = null, wipe = false, url = null, second = -1, ready = null;
+      let writing = false, tape = null, config = null, job = null, wipe = false, url = null, second = -1, ready = null, lastExt = "mp4", lastKind = "MP4 · 1080p · Stereo";
       const clock = () => display(tape.ticks.length / rideTickRate).split(".")[0];
       function labels() {
         const waiting = writing && !tape.ticks.length;
@@ -58841,8 +58842,16 @@ function getWavePCM() {
           labels();
         }
       }
+      function hidePreview() {
+        if (preview) {
+          preview.pause();
+          preview.hidden = true;
+        }
+        panel.classList.remove("hasPreview");
+      }
       function show() {
         if (!panel.open) panel.showModal();
+        hidePreview();
         track.hidden = again.hidden = link.hidden = true;
         close.disabled = false;
         close.textContent = tr("\u0417\u0430\u043A\u0440\u044B\u0442\u044C");
@@ -58896,13 +58905,22 @@ function getWavePCM() {
           close.textContent = tr("\u041E\u0442\u043C\u0435\u043D\u044F\u0435\u043C\u2026");
           return;
         }
+        hidePreview();
         panel.close();
         document.activeElement?.blur();
       }
       function finished() {
         show();
-        title.textContent = tr("\u0417\u0430\u0435\u0437\u0434 \u0433\u043E\u0442\u043E\u0432");
-        detail2.textContent = tr("{0} \xB7 {1} \u041C\u0411 \xB7 \u0421\u0442\u0435\u0440\u0435\u043E \xB7 \u0411\u0435\u0437 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430", localNumber(link.dataset.duration), localNumber(link.dataset.megabytes));
+        title.textContent = isGulmarg() ? "Gulmarg raw gameplay ready" : tr("\u0417\u0430\u0435\u0437\u0434 \u0433\u043E\u0442\u043E\u0432");
+        detail2.textContent = `${localNumber(link.dataset.duration)}s · ${localNumber(link.dataset.megabytes)} MB · ${lastKind} · No HUD`;
+        if (downloadLabel) downloadLabel.textContent = lastExt === "mp4" ? "Download MP4" : "Download Video";
+        if (preview && url) {
+          if (preview.src !== url) preview.src = url;
+          preview.hidden = false;
+          panel.classList.add("hasPreview");
+          preview.currentTime = 0;
+          preview.play().catch(() => {});
+        }
         link.hidden = false;
         link.focus({ preventScroll: true });
       }
@@ -58936,7 +58954,9 @@ function getWavePCM() {
           const source = URL.createObjectURL(blob);
           if (url) URL.revokeObjectURL(url);
           link.href = url = source;
-          link.download = "Routes-of-Kashmir-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 19).replace(/[T:]/g, "-") + ".mp4";
+          lastExt = "mp4";
+          lastKind = "MP4 · 1080p · Stereo";
+          link.download = (isGulmarg() ? "Gulmarg-Raw-1080p-" : "Routes-of-Kashmir-") + (/* @__PURE__ */ new Date()).toISOString().slice(0, 19).replace(/[T:]/g, "-") + ".mp4";
           link.dataset.duration = duration;
           link.dataset.megabytes = (blob.size / 1e6).toFixed(1);
           last.hidden = false;
@@ -58955,8 +58975,81 @@ function getWavePCM() {
           get("movieRetry").hidden = !tape?.ticks.length;
         }
       }
+      async function reel(durationSec = 12) {
+        if (job) return;
+        if (!isGulmarg()) {
+          try {
+            localStorage.setItem("kashmir.road", "gulmarg");
+            sessionStorage.setItem("kashmir.autoReel", "1");
+          } catch {}
+          location.reload();
+          return;
+        }
+        if (mode() === "run") pause();
+        show();
+        title.textContent = "Recording Gulmarg reel";
+        detail2.textContent = "Auto-driving wet highway at highest graphics · No HUD";
+        close.textContent = "Cancel";
+        track.hidden = false;
+        bar.style.width = "0%";
+        track.setAttribute("aria-valuenow", "0");
+        const controller = job = new AbortController();
+        try {
+          await new Promise((r) => setTimeout(r, 40));
+          controller.signal.throwIfAborted();
+          const useWebCodecs = await support;
+          let blob, ext = "mp4", kind = "MP4 · 1080p · Stereo";
+          if (useWebCodecs && autoTape) {
+            const generated = autoTape(durationSec);
+            const frames = Math.ceil(generated.ticks.length / rideTicksPerFrame);
+            blob = await replay(generated, frames, (n, total) => {
+              const pct = Math.floor(n * 100 / total);
+              title.textContent = pct === 100 ? "Finalising 1080p MP4" : `Rendering Gulmarg · ${pct}%`;
+              bar.style.width = pct + "%";
+              track.setAttribute("aria-valuenow", String(pct));
+              detail2.textContent = `${n} of ${total} frames · Highest graphics · Keep tab open`;
+            }, controller.signal);
+          } else if (liveReel) {
+            const res = await liveReel(durationSec, (pct) => {
+              title.textContent = pct === 100 ? "Finalising video" : `Capturing Gulmarg · ${pct}%`;
+              bar.style.width = pct + "%";
+              track.setAttribute("aria-valuenow", String(pct));
+              detail2.textContent = `Live raw capture · Highest graphics · ${pct}%`;
+            }, controller.signal);
+            blob = res.blob;
+            ext = res.ext;
+            kind = res.kind;
+          } else {
+            unsupported();
+            return;
+          }
+          controller.signal.throwIfAborted();
+          const source = URL.createObjectURL(blob);
+          if (url) URL.revokeObjectURL(url);
+          link.href = url = source;
+          lastExt = ext;
+          lastKind = kind;
+          link.download = `Gulmarg-Raw-${ext === "mp4" ? "1080p-" : ""}${(/* @__PURE__ */ new Date()).toISOString().slice(0, 19).replace(/[T:]/g, "-")}.${ext}`;
+          link.dataset.duration = String(durationSec);
+          link.dataset.megabytes = (blob.size / 1e6).toFixed(1);
+          last.hidden = false;
+          finished();
+        } catch (e) {
+          show();
+          title.textContent = controller.signal.aborted ? "Reel stopped" : "Couldn't create reel";
+          detail2.textContent = controller.signal.aborted ? "Tap Gulmarg Reel anytime to record again." : "Try Chrome or Edge on desktop for full 1080p MP4 export.";
+          if (!controller.signal.aborted) console.error("Gulmarg reel", e);
+        } finally {
+          job = null;
+          close.disabled = false;
+          close.textContent = "Close";
+        }
+      }
       if (record) click("movie", toggle);
       click("moviePause", toggle);
+      const reelBtn = get("gulmargReel"), reelIntro = get("gulmargReelIntro");
+      if (reelBtn) reelBtn.addEventListener("click", () => reel(12));
+      if (reelIntro) reelIntro.addEventListener("click", () => reel(12));
       click("movieClose", dismiss);
       click("movieAgain", exportMovie);
       click("movieRetry", exportMovie);
@@ -58970,6 +59063,7 @@ function getWavePCM() {
         toggle,
         stop,
         dismiss,
+        reel,
         dispose() {
           if (url) URL.revokeObjectURL(url);
         },
@@ -61725,6 +61819,119 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           dirty = true;
         }
       }
+      function computeAutoInput(tSec, tickIdx) {
+        const near = 12 + car.speed * 0.45;
+        const far = 26 + car.speed * 0.9;
+        const laneOffset = Math.sin(tSec * 0.55) * 0.72 + 0.55;
+        const tx = roadX(car.s + near) + laneOffset;
+        const fx = roadX(car.s + far) + laneOffset * 0.4;
+        const desired = Math.atan2(tx - car.x, near);
+        const farAng = Math.atan2(fx - car.x, far);
+        let err = desired - car.body;
+        while (err > Math.PI) err -= Math.PI * 2;
+        while (err < -Math.PI) err += Math.PI * 2;
+        let curve = farAng - car.body;
+        while (curve > Math.PI) curve -= Math.PI * 2;
+        while (curve < -Math.PI) curve += Math.PI * 2;
+        const kBend = Math.abs(roadX(car.s + far) - roadX(car.s + near)) / Math.max(8, far - near);
+        const speedTarget = Math.max(15, 29 - kBend * 36);
+        const gas = car.speed < speedTarget ? Math.min(1, 0.74 + (speedTarget - car.speed) * 0.08) : 0.16;
+        const brk = car.speed > speedTarget + 3.5 ? Math.min(0.62, (car.speed - speedTarget - 3) * 0.12) : 0;
+        const steer = Math.max(-1, Math.min(1, err * 2.55 + curve * 0.45 - car.beta * 0.45 - car.yawRate * 0.09));
+        return {
+          input: { steer, digital: false, throttle: tSec < 0.18 ? 0.52 : gas, brake: brk, handbrake: 0, assist: true },
+          yaw: Math.max(-0.14, Math.min(0.14, curve * 0.32)),
+          pitch: -0.01 + Math.sin(tSec * 0.9) * 0.012,
+          roll: Math.max(-0.04, Math.min(0.04, -steer * 0.025)),
+          wipe: tickIdx === Math.round(4.0 * rideTickRate)
+        };
+      }
+      function buildAutoTape(durationSec = 12) {
+        if (car.crashing || car.crashed || Math.abs(car.x - roadX(car.s)) > 3.5) restart(true);
+        const restore = takeSnapshot();
+        const start = takeSnapshot();
+        const cfg = takeSettings();
+        const radio = radioTimeline();
+        const ticks = [];
+        const total = Math.round(durationSec * rideTickRate);
+        try {
+          for (let i = 0; i < total; i++) {
+            const step = computeAutoInput(i / rideTickRate, i);
+            userYaw = step.yaw;
+            lookUp = step.pitch;
+            userRoll = step.roll;
+            if (step.wipe) wipeNow(car.t);
+            driveTick(step.input);
+            ticks.push({ radio: radio.tick(i), input: step.input, config: cfg, wipe: step.wipe, yaw: step.yaw, pitch: step.pitch, roll: step.roll });
+          }
+        } finally {
+          restore();
+        }
+        return { ticks, start, radio };
+      }
+      async function recordLiveReel(durationSec, progress, signal) {
+        if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
+          throw new Error("MediaRecorder unavailable");
+        }
+        const mimes = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+        const mimeType = mimes.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch { return false; } }) || "";
+        const ext = mimeType.includes("mp4") ? "mp4" : "webm";
+        if (car.crashing || car.crashed || Math.abs(car.x - roadX(car.s)) > 3.5) restart(true);
+        const restore = takeSnapshot();
+        const prevThird = thirdPersonView;
+        setCameraView(false, false);
+        const stream = canvas.captureStream(30);
+        const chunks = [];
+        const rec = new MediaRecorder(stream, mimeType ? { mimeType, videoBitsPerSecond: 14e6 } : { videoBitsPerSecond: 14e6 });
+        rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        const stopped = new Promise((resolve, reject) => {
+          rec.onstop = () => resolve(new Blob(chunks, { type: mimeType || "video/webm" }));
+          rec.onerror = (e) => reject(e.error || new Error("Recorder error"));
+        });
+        exportingMovie = true;
+        rec.start(250);
+        let tickIdx = 0, acc = 0, elapsed = 0, lastTs = performance.now();
+        try {
+          await new Promise((resolve, reject) => {
+            const loop = (now) => {
+              if (signal.aborted) { reject(new DOMException("Aborted", "AbortError")); return; }
+              const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1e3));
+              lastTs = now;
+              elapsed += dt;
+              acc += dt;
+              while (acc >= 1 / rideTickRate) {
+                const step = computeAutoInput(tickIdx / rideTickRate, tickIdx);
+                userYaw = step.yaw;
+                lookUp = step.pitch;
+                userRoll = step.roll;
+                if (step.wipe) wipeNow(car.t);
+                driveTick(step.input);
+                tickIdx++;
+                acc -= 1 / rideTickRate;
+              }
+              draw(1, null, true);
+              progress(Math.min(99, Math.floor(elapsed * 100 / durationSec)));
+              if (elapsed >= durationSec) { resolve(); return; }
+              requestAnimationFrame(loop);
+            };
+            requestAnimationFrame(loop);
+          });
+          progress(100);
+        } finally {
+          if (rec.state !== "inactive") rec.stop();
+          stream.getTracks().forEach((tr2) => tr2.stop());
+          exportingMovie = false;
+          setCameraView(prevThird, false);
+          restore();
+          nextRear = null;
+          draw(1);
+          clockLast = performance.now();
+          frameStats.previous = null;
+          dirty = true;
+        }
+        const blob = await stopped;
+        return { blob, ext, kind: `${ext.toUpperCase()} · Live capture` };
+      }
       const movie = rideRecorder({
         get,
         click,
@@ -61735,7 +61942,10 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         display,
         settings: takeSettings,
         checkpoint: takeSnapshot,
-        replay: replayRide
+        replay: replayRide,
+        autoTape: buildAutoTape,
+        liveReel: recordLiveReel,
+        isGulmarg: () => gulmarg
       });
       let shotCar = null, shotClock = 0, lastShot = null, shotLens = null, shotReady = false, renderTimer = 0, waterClock = 0;
       let frameLimit = 0, frameDeadline = null, exportingMovie = false;
@@ -61770,6 +61980,145 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       } catch (error2) {
         console.warn("\u041F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u0430 \u043F\u0440\u0435\u0434\u0432\u0430\u0440\u0438\u0442\u0435\u043B\u044C\u043D\u0430\u044F \u043E\u0442\u0440\u0438\u0441\u043E\u0432\u043A\u0430", error2);
       }
+      try {
+        if (gulmarg && sessionStorage.getItem("kashmir.autoReel") === "1") {
+          sessionStorage.removeItem("kashmir.autoReel");
+          setTimeout(() => movie.reel(12), 250);
+        }
+      } catch {}
+      try {
+        if (new URLSearchParams(location.search).get("capture") === "1") {
+          let cap = null;
+          window.__gulmargCapture = {
+            ready: true,
+            get isGulmarg() { return gulmarg; },
+            prepare(opts = {}) {
+              const durationSec = Number(opts.durationSec ?? 15);
+              const warmupSec = Number(opts.warmupSec ?? 8);
+              const width = Number(opts.width ?? 1920);
+              const height = Number(opts.height ?? 1080);
+              const fps = Number(opts.fps ?? 30);
+              const reqMsaa = Number(opts.msaa ?? 4);
+              const aa = Math.min(Math.max(0, reqMsaa), renderer.capabilities.maxSamples);
+              for (const id of ["driverLayer", "intro", "hud", "pause", "touch", "actions", "toast", "r34-hud"]) {
+                const el = document.getElementById(id);
+                if (el) { el.hidden = true; el.style.display = "none"; }
+              }
+              exportingMovie = true;
+              setCameraView(false, false);
+              if (cockpit.samples !== aa) {
+                cockpit.dispose();
+                cockpit.samples = aa;
+              }
+              sizeDrive(width, height);
+              restart(true);
+              const cfg = takeSettings();
+              cfg.audio = { ...cfg.audio, volume: Math.max(85, cfg.audio.volume || 0) };
+              const warmTicks = Math.round(warmupSec * rideTickRate);
+              for (let i = 0; i < warmTicks; i++) {
+                const s = computeAutoInput(i / rideTickRate, -1);
+                userYaw = s.yaw; lookUp = s.pitch; userRoll = s.roll;
+                driveTick(s.input);
+              }
+              const startSnap = takeSnapshot();
+              const frames = Math.round(durationSec * fps);
+              const ticksPerFrame = Math.round(rideTickRate / fps);
+              const totalTicks = frames * ticksPerFrame;
+              const ticksPerBlock = Math.round(rideTickRate / rideSoundRate);
+              const sampleRate = 48000;
+              const blockLen = Math.round(sampleRate / rideSoundRate);
+              const totalBlocks = Math.floor(totalTicks / ticksPerBlock);
+              const totalSamples = totalBlocks * blockLen;
+              const sound = makeStraightSix(sampleRate);
+              sound.impactFx = createImpactLayer(sampleRate, getImpactPCM());
+              sound.wiperFx = createWiperLayer(sampleRate, getWiperPCM());
+              const pcmL = new Float32Array(totalSamples);
+              const pcmR = new Float32Array(totalSamples);
+              const tmpL = new Float32Array(blockLen);
+              const tmpR = new Float32Array(blockLen);
+              const tape = [];
+              let maxKmh = 0, crashed = false, startS = car.s, wiped = false;
+              const wipeAt = Math.round(4.0 * rideTickRate);
+              for (let i = 0; i < totalTicks; i++) {
+                const tSec = (warmTicks + i) / rideTickRate;
+                const s = computeAutoInput(tSec, -1);
+                const doWipe = !wiped && i === wipeAt;
+                if (doWipe) wiped = true;
+                userYaw = s.yaw; lookUp = s.pitch; userRoll = s.roll;
+                if (doWipe) wipeNow(car.t);
+                driveTick(s.input);
+                if (car.speed * 3.6 > maxKmh) maxKmh = car.speed * 3.6;
+                if (car.crashed || car.crashing) crashed = true;
+                tape.push({ input: s.input, yaw: s.yaw, pitch: s.pitch, roll: s.roll, wipe: doWipe });
+                if ((i + 1) % ticksPerBlock === 0) {
+                  const bIdx = Math.floor(i / ticksPerBlock);
+                  const state = driveSoundState(car, cfg.audio.surface * 0.01, bIdx === 0, ticksPerBlock / rideTickRate);
+                  state.exhaust = cfg.audio.exhaust * 0.01;
+                  state.mix = cfg.audio;
+                  if (state.wave && !sound.waveFx) sound.waveFx = createWaveLayer(sampleRate, getWavePCM());
+                  sound(tmpL, tmpR, state);
+                  const vol = cfg.audio.volume * 0.01;
+                  const base = bIdx * blockLen;
+                  if (base + blockLen > totalSamples) continue;
+                  for (let j = 0; j < blockLen; j++) {
+                    const pos = base + j;
+                    const env = vol * Math.max(0, Math.min(1, pos / 480, (totalSamples - 1 - pos) / 480));
+                    pcmL[pos] = Math.max(-1, Math.min(1, tmpL[j] * env));
+                    pcmR[pos] = Math.max(-1, Math.min(1, tmpR[j] * env));
+                  }
+                }
+              }
+              const distanceM = Math.max(0, Math.round(car.s - startS));
+              startSnap();
+              // Build 16-bit stereo PCM WAV
+              const dataBytes = totalSamples * 4;
+              const wavBuf = new ArrayBuffer(44 + dataBytes);
+              const dv = new DataView(wavBuf);
+              const wStr = (off, str) => { for (let k = 0; k < str.length; k++) dv.setUint8(off + k, str.charCodeAt(k)); };
+              wStr(0, "RIFF"); dv.setUint32(4, 36 + dataBytes, true); wStr(8, "WAVE");
+              wStr(12, "fmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+              dv.setUint16(22, 2, true); dv.setUint32(24, sampleRate, true);
+              dv.setUint32(28, sampleRate * 4, true); dv.setUint16(32, 4, true);
+              dv.setUint16(34, 16, true); wStr(36, "data"); dv.setUint32(40, dataBytes, true);
+              let off = 44;
+              for (let j = 0; j < totalSamples; j++) {
+                dv.setInt16(off, Math.round(pcmL[j] * 32767), true);
+                dv.setInt16(off + 2, Math.round(pcmR[j] * 32767), true);
+                off += 4;
+              }
+              cap = { tape, frames, ticksPerFrame, nextTick: 0, width, height, fps, wavBytes: new Uint8Array(wavBuf), distanceM, maxKmh: Math.round(maxKmh), crashed, cfg };
+              return { frames, width, height, fps, distanceM: cap.distanceM, maxKmh: cap.maxKmh, crashed, canvasW: canvas.width, canvasH: canvas.height, samples: cockpit.samples, wavSize: cap.wavBytes.length };
+            },
+            audioChunkBase64(offset, length) {
+              if (!cap) throw new Error("not prepared");
+              const slice = cap.wavBytes.subarray(offset, Math.min(cap.wavBytes.length, offset + length));
+              let bin = "";
+              for (let i = 0; i < slice.length; i += 8192) {
+                bin += String.fromCharCode.apply(null, slice.subarray(i, i + 8192));
+              }
+              return btoa(bin);
+            },
+            renderFrame(index) {
+              if (!cap) throw new Error("not prepared");
+              const end = Math.min(cap.tape.length, (index + 1) * cap.ticksPerFrame);
+              while (cap.nextTick < end) {
+                const tk = cap.tape[cap.nextTick++];
+                userYaw = tk.yaw; lookUp = tk.pitch; userRoll = tk.roll;
+                if (tk.wipe) wipeNow(car.t);
+                driveTick(tk.input);
+              }
+              draw(1, null, true);
+              return canvas.toDataURL("image/jpeg", 0.96);
+            },
+            finish() {
+              exportingMovie = false;
+              const info = cap ? { frames: cap.frames, distanceM: cap.distanceM, maxKmh: cap.maxKmh, crashed: cap.crashed } : null;
+              cap = null;
+              return info;
+            }
+          };
+        }
+      } catch (e) { console.warn("capture hook", e); }
       if (launch) {
         if (launch.record) movie.toggle();
         introGo();

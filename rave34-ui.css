@@ -362,6 +362,33 @@ body.drive #r34-brand-bar {
   -webkit-backdrop-filter: none !important;
   border-radius: 16px !important;
 }
+#moviePanel.hasPreview {
+  width: min(840px, calc(100vw - 28px)) !important;
+}
+#moviePreview {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 54vh;
+  background: #000;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  margin: 12px 0 14px;
+  display: block;
+}
+#gulmargReelIntro,
+#gulmargReel {
+  border: 1px solid var(--r34-border-strong) !important;
+  color: var(--r34-accent) !important;
+  background: rgba(255, 181, 116, 0.12) !important;
+  border-radius: 8px;
+  padding: 5px 11px;
+  font: 600 12px/1.2 inherit;
+  cursor: pointer;
+}
+#gulmargReelIntro:hover,
+#gulmargReel:hover {
+  background: rgba(255, 181, 116, 0.22) !important;
+}
 
 /* ── Rave34 Quick Garage & Mode Strip (injected cleanly inside #intro) ────── */
 #r34-menu-strip {
