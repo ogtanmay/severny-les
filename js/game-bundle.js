@@ -56657,9 +56657,10 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         button.querySelector("span").textContent = "Camera";
       }
     };
-    // Low-end phones render about half the pixels. ?detail=full turns this off.
+    // Low-end phones render at 0.72x; standard phones default to 0.85x for smooth 60 FPS. ?detail=full turns this off.
     const lowEnd = handheld && graphicsVariant !== "full" && ((navigator.deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency ?? 8) <= 6);
-    const phonePixels = (percent) => Math.round(percent * 1.2 * (lowEnd ? 0.72 : 1)) * 16;
+    const phoneScale = lowEnd ? 0.72 : (handheld && graphicsVariant !== "full" ? 0.85 : 1);
+    const phonePixels = (percent) => Math.round(percent * 1.2 * phoneScale) * 16;
     let desktopPercent = handheld ? Math.round(displayModes[displayMode].width / 19.2) : 80;
     {
       const saved = Number(readPref("percent", desktopPercent));

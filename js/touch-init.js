@@ -2,8 +2,13 @@
 // Set up touch handling before parsing the game bundle and compiling shaders.
 (()=>{
  const root=document.documentElement;
- if(!matchMedia('(pointer:coarse)').matches&&!(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches))return;
+ const isAndroid=/Android/i.test(navigator.userAgent||'');
+ if(!isAndroid&&!matchMedia('(pointer:coarse)').matches&&!(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches))return;
  root.classList.add('handheld');
+ if(isAndroid)root.classList.add('android');
+ const lockLandscape=()=>{try{const o=screen.orientation;if(o&&typeof o.lock==='function'){o.lock('landscape').catch(()=>{})}}catch{}};
+ lockLandscape();
+ window.addEventListener('pointerdown',lockLandscape,{passive:true,once:true});
  const standalone=()=>root.classList.toggle('standalone',navigator.standalone===true||matchMedia('(display-mode:standalone)').matches);
  standalone();window.addEventListener('pageshow',standalone);
  const gameplay=e=>!e.target.closest?.('#intro,#languageBackdrop,#pause,#seatPanel,#mirrorPanel,#audioPanel,#lensPanel,dialog');
