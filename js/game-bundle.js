@@ -58341,14 +58341,17 @@ function getWavePCM() {
         const waiting = writing && !tape.ticks.length;
         const state = mode() === "pause" ? home() : mode();
         const allowed = state === "ready" || state === "run";
-        record.hidden = !allowed;
+        const movieText = get("movieText");
+        if (record) record.hidden = !allowed;
         inMenu.hidden = !allowed;
         get("movieRetry").hidden = writing || !tape?.ticks.length;
         const label = tr(!writing ? "\u0417\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430\u0435\u0437\u0434" : waiting ? "\u041E\u0442\u043C\u0435\u043D\u0438\u0442\u044C \u0437\u0430\u043F\u0438\u0441\u044C" : "\u0417\u0430\u0432\u0435\u0440\u0448\u0438\u0442\u044C \u0437\u0430\u043F\u0438\u0441\u044C");
-        record.setAttribute("aria-pressed", String(writing));
-        record.setAttribute("aria-label", label);
-        record.title = label + " \xB7 V";
-        get("movieText").textContent = !writing ? label : waiting ? tr("\u0416\u0434\u0443 \u0441\u0442\u0430\u0440\u0442\u0430") : tr("\u0421\u0442\u043E\u043F") + " \xB7 " + clock();
+        if (record) {
+          record.setAttribute("aria-pressed", String(writing));
+          record.setAttribute("aria-label", label);
+          record.title = label + " \xB7 V";
+        }
+        if (movieText) movieText.textContent = !writing ? label : waiting ? tr("\u0416\u0434\u0443 \u0441\u0442\u0430\u0440\u0442\u0430") : tr("\u0421\u0442\u043E\u043F") + " \xB7 " + clock();
         get("moviePauseText").textContent = label;
         inMenu.setAttribute("aria-pressed", String(writing));
       }
@@ -58478,7 +58481,7 @@ function getWavePCM() {
           get("movieRetry").hidden = !tape?.ticks.length;
         }
       }
-      click("movie", toggle);
+      if (record) click("movie", toggle);
       click("moviePause", toggle);
       click("movieClose", dismiss);
       click("movieAgain", exportMovie);
@@ -60351,7 +60354,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           return;
         }
         const fragment2 = wantEndless ? "#rally=" + crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, "0").toUpperCase() : "#sprint";
-        const arm = get("movie").getAttribute("aria-pressed") === "true";
+        const arm = (get("movie") || get("moviePause"))?.getAttribute("aria-pressed") === "true";
         try {
           history.replaceState(null, "", fragment2);
         } catch {
