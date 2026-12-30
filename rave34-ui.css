@@ -254,6 +254,11 @@ html[data-r34-blinker="hazard"] #r34-sig-right {
   100% { opacity: 1; transform: scale(1.03) rotate(1.5deg); }
 }
 
+/* The menu title already carries the wheel mark; keep its duplicate lockup out of the control rail. */
+body:not(.drive) #r34-brand-bar {
+  display: none !important;
+}
+
 /* ── Top-Left Brand Lockup & Live Player Counter on Intro ────────────────── */
 #r34-brand-bar {
   position: fixed;
@@ -761,4 +766,32 @@ body.hud-hidden #r34-fps {
 #authorProfile,
 #musicHint {
   display: none !important;
+}
+
+@media (max-width: 430px) {
+  html.handheld #intro h1 {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    gap: 8px;
+    font-size: clamp(22px, 6.8vw, 28px) !important;
+    letter-spacing: -0.04em;
+  }
+  html.handheld #intro h1 .r34-wheel-svg {
+    width: clamp(34px, 10vw, 40px);
+    height: clamp(34px, 10vw, 40px);
+    flex: 0 0 auto;
+  }
+  html.handheld #r34-menu-strip {
+    gap: 6px 8px;
+    margin-bottom: 7px;
+  }
+  html.handheld .r34-seg-group {
+    gap: 1px;
+    padding: 2px;
+  }
+  html.handheld .r34-seg-btn {
+    height: 28px !important;
+    padding-inline: 8px !important;
+    font-size: 11px !important;
+  }
 }
