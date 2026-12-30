@@ -47262,6 +47262,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
       float trackDark=smoothstep(.45,.0,abs(abs(uv.x)-.82))*.25+smoothstep(.55,.0,abs(abs(uv.x)-1.55))*.15;
       float puddleNoise=sin(uv.y*.13+uv.x*.58)*cos(uv.y*.07-uv.x*.39)*.5+.5;
       float pRaw=aspMap.r*.70+puddleNoise*.38+trackDark*.95;
+      float puddle=smoothstep(.45,.76,pRaw);
       float dampRing=smoothstep(.24,.50,pRaw)*(1.-smoothstep(.52,.78,pRaw));
       asphalt*=1.-trackDark-dampRing*.32;` : `vec3 asphalt=vec3(.055,.053,.052)*(1.+.65*fine.a+.25*crust.b);`}
       float aw=fwidth(uv.x)+.004;
@@ -47271,7 +47272,8 @@ float lampShadow(int i,vec3 p,vec3 n) {
       float wear=.62+.38*smoothstep(-.25,.2,crust.b+fine.b);
       asphalt=mix(asphalt,vec3(${gulmarg ? ".92,.76,.32" : ".78,.50,.035"}),centre*wear);
       asphalt=mix(asphalt,vec3(${gulmarg ? ".82,.85,.88" : ".74,.76,.78"}),sideLine*wear);
-      ${gulmarg ? `vec3 gRock=texture2D(rockTex,worldUV*.24).rgb*1.12;
+      ${gulmarg ? `float paintMask=clamp((centre+sideLine)*wear,0.,1.)*tar;
+      vec3 gRock=texture2D(rockTex,worldUV*.24).rgb*1.12;
       vec3 gSlope=texture2D(slopeTex,worldUV*.16).rgb*1.15;
       vec3 gBank=mix(gRock,gSlope,smoothstep(1.2,4.4,shoulder));
       gBank*=mix(.64,1.,smoothstep(.0,.88,shoulder));
@@ -47287,7 +47289,23 @@ float lampShadow(int i,vec3 p,vec3 n) {
       vec3 slope=mix(N,broad,verge*mix(.79,.90,crest));
       roughness*=1.-.56*verge;
       roughness*=1.-${gulmarg ? ".78" : ".6"}*tar;
-      vec3 normalSnow=normalize(slope+vec3(roughness.x,0.,roughness.y));
+      ${gulmarg ? `float bumpDist=length(cameraPosition-P);
+      float bumpFade=1.-smoothstep(18.,78.,bumpDist);
+      vec3 gSurfBump=vec3(0.);
+      if(bumpFade>.01){
+        if(tar>.01){
+          float ahx=texture2D(asphaltMap,uv*.22+vec2(.0055,0.)).g-aspMap.g;
+          float ahy=texture2D(asphaltMap,uv*.22+vec2(0.,.0055)).g-aspMap.g;
+          gSurfBump+=vec3(-ahx,0.,ahy)*(1.85*tar*(1.-puddle*.82)*bumpFade);
+        }
+        if(tar<.99&&shoulder<5.5){
+          float rL0=dot(gRock,vec3(.333));
+          float rLx=dot(texture2D(rockTex,worldUV*.24+vec2(.008,0.)).rgb,vec3(.333));
+          float rLz=dot(texture2D(rockTex,worldUV*.24+vec2(0.,.008)).rgb,vec3(.333));
+          gSurfBump+=vec3(rL0-rLx,0.,rL0-rLz)*(4.2*(1.-tar)*smoothstep(5.5,.15,shoulder)*bumpFade);
+        }
+      }
+      vec3 normalSnow=normalize(slope+vec3(roughness.x,0.,roughness.y)+gSurfBump);` : `vec3 normalSnow=normalize(slope+vec3(roughness.x,0.,roughness.y));`}
       float scatter=.24*verge*(1.-smoothstep(1.3,3.8,shoulder));
       vec3 lit=winterIncident(P,normalSnow,beamTransmission,scatter)*base;
       float openSnow=smoothstep(2.,21.,vGlade)*smoothstep(.4,5.,shoulder)*(1.-.88*forest);
@@ -47303,7 +47321,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         float angle=max(dot(normalSnow,h),0.);
         shine+=pow(max(angle,.001),${gulmarg ? "36." : "62."})*min(1.,132./len2)*(1.-smoothstep(230.,1250.,len2));
       }
-      ${gulmarg ? `float puddle=smoothstep(.45,.76,pRaw);
+      ${gulmarg ? `float wetPaint=max(puddle,paintMask*.58);
       vec3 rNorm=normalize(mix(normalSnow,normalize(slope),puddle*.90));
       ${phoneLayout ? "" : "rNorm=normalize(rNorm+vec3(sin(uv.x*9.+airTime*2.1)*.007,0.,cos(uv.y*9.-airTime*1.7)*.007)*puddle);"}
       vec3 refDir=reflect(-eye,rNorm);
@@ -47312,17 +47330,17 @@ float lampShadow(int i,vec3 p,vec3 n) {
       vec3 skyRef=texture2D(mountainPano,refUV).rgb*1.12;
       float ndv=clamp(dot(rNorm,eye),0.,1.);
       float fresnel=mix(.05,.96,pow(max(1.-ndv,.001),3.7));
-      float refAmt=clamp(fresnel*mix(.34,.98,puddle)*tar,0.,.86);
+      float refAmt=clamp(fresnel*mix(.34,.98,max(wetPaint,dampRing*.45))*tar,0.,.88);
       lit=mix(lit,lit*.40,puddle*tar*.68);
       lit=mix(lit,skyRef,refAmt);
       vec3 sHalf=normalize(eye+gSunDir);
       float sRough=mix(22.,185.,puddle);
       float sSpec=pow(max(dot(rNorm,sHalf),.001),sRough);
-      lit+=vec3(2.25,1.60,.90)*sSpec*tar*mix(.28,1.22,puddle);
+      lit+=vec3(2.25,1.60,.90)*sSpec*tar*mix(.28,1.22,max(wetPaint,dampRing*.4));
       // Wet sheen on fractured Himalayan slate shoulders catching the sunbreak
       float rockSheen=pow(max(dot(normalSnow,sHalf),.001),18.)*(1.-tar)*smoothstep(3.8,.2,shoulder);
-      lit+=vec3(.78,.62,.42)*rockSheen*.18;
-      lit+=vec3(.92,.66,.40)*shine*tar*mix(.38,1.18,puddle);` : ""}
+      lit+=vec3(.78,.62,.42)*rockSheen*.22;
+      lit+=vec3(.92,.66,.40)*shine*tar*mix(.38,1.18,max(wetPaint,paintMask*.65));` : ""}
       float micro=smoothstep(.32,.498,fine.a)*smoothstep(.10,.36,crust.b)*snowOnly;
       lit*=1.+(.042+.28*pressure*snowOnly)*shine+micro*.33;
       ${lastLantern ? `      if(lanternArc.w>0.){
@@ -51412,9 +51430,11 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
  m=m*instanceMatrix;
  #endif
  P=(m*vec4(position,1.)).xyz;N=normalize(mat3(m)*normal);C=albedo;vUv=uv;gl_Position=projectionMatrix*viewMatrix*vec4(${lanternPoint("P")},1.);}`;
-      const stoneMat = new T.ShaderMaterial({ uniforms: lightUniforms, vertexShader: vertex, fragmentShader: WORLD_LIGHT + `varying vec3 P,C,N;void main(){gl_FragColor=vec4(winterFog(C.r>1.?(C-1.)*1.6:C*(winterLight(P,normalize(N))+vec3(.05,.055,.07)),P),1.);
+      const stoneMat = new T.ShaderMaterial({ uniforms: lightUniforms, vertexShader: vertex, fragmentShader: WORLD_LIGHT + (gulmarg ? `varying vec3 P,C,N;void main(){vec3 n=normalize(N);vec3 col;if(C.r>1.){col=(C-1.)*1.6;}else{col=C*(winterLight(P,n)+vec3(.05,.055,.07));vec3 vDir=normalize((cameraPosition-P)+vec3(0.,1e-5,0.));vec3 toCar=car-P;float d2=max(dot(toCar,toCar),1.);vec3 lDir=toCar*inversesqrt(d2);float metal=smoothstep(.2,.4,C.r);float sSpec=pow(max(dot(n,normalize(vDir+gSunDir)),.001),28.)*(.12+.35*metal);float hSpec=pow(max(dot(n,normalize(vDir+lDir)),.001),24.)*min(1.,180./d2)*(.08+.26*metal);col+=vec3(.92,.74,.48)*sSpec+vec3(1.,.90,.74)*hSpec;}gl_FragColor=vec4(winterFog(col,P),1.);
  #include <colorspace_fragment>
- }` });
+ }` : `varying vec3 P,C,N;void main(){gl_FragColor=vec4(winterFog(C.r>1.?(C-1.)*1.6:C*(winterLight(P,normalize(N))+vec3(.05,.055,.07)),P),1.);
+ #include <colorspace_fragment>
+ }`) });
       // Painted parapet stone: yellow, black band, snow cap.
       const xyz = [], col = [];
       for (const [y, h2, w2, rgb] of [[0.16, 0.32, 0.22, [0.8, 0.5, 0.01]], [0.39, 0.14, 0.222, [0.012, 0.012, 0.012]], [0.52, 0.12, 0.22, [0.8, 0.5, 0.01]], [0.605, 0.05, 0.25, [0.8, 0.82, 0.86]]]) {
@@ -51567,7 +51587,7 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
           side: T.DoubleSide,
           uniforms: { ...lightUniforms, face: { value: chevTex } },
           vertexShader: vertex,
-          fragmentShader: WORLD_LIGHT + `uniform sampler2D face;varying vec3 P,N;varying vec2 vUv;void main(){vec3 c=texture2D(face,vUv).rgb;vec3 lit=winterLight(P,normalize(N));gl_FragColor=vec4(winterFog(c*(lit*1.25+vec3(.12,.14,.16)),P),1.);\n#include <colorspace_fragment>\n}`
+          fragmentShader: WORLD_LIGHT + `uniform sampler2D face;varying vec3 P,N;varying vec2 vUv;void main(){vec3 c=texture2D(face,vUv).rgb;vec3 n=normalize(N);vec3 toCar=car-P;float d2=max(dot(toCar,toCar),1.);vec3 lDir=toCar*inversesqrt(d2);if(dot(n,lDir)<0.)n=-n;float retro=pow(max(dot(n,lDir),.001),3.)*clamp(260./d2,0.,1.65);vec3 lit=winterLight(P,n);float yellowMask=smoothstep(.25,.65,c.r+c.g-c.b*1.2);vec3 outC=c*(lit*1.25+vec3(.12,.14,.16))+c*vec3(1.,.88,.55)*retro*yellowMask*.75;gl_FragColor=vec4(winterFog(outC,P),1.);\n#include <colorspace_fragment>\n}`
         });
         const chevGeo = new T.PlaneGeometry(0.56, 0.56);
         chevGeo.setAttribute("albedo", new T.Float32BufferAttribute(new Float32Array(12), 3));
@@ -55632,6 +55652,7 @@ vec2 readUV(vec2 p){return vec2(p.x,p.y*readRows.x+readRows.y);}
 vec4 sceneRead(sampler2D t,vec2 p){return texture2D(t,readUV(p));}
 
 uniform float tick,view,peek,actionLens,directFinish,rallyFlash,eyelids;
+${gulmarg ? "uniform vec3 sunScreen;" : ""}
 uniform vec2 spray,sideWet;
 uniform sampler2D slushMap;
 uniform vec3 slushTint;
@@ -55811,8 +55832,14 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
  vec3 rgb=outside*(1.-interior.a)+interior.rgb;
  // Photographic rolloff on direct lights, preserving detail below middle grey.
  rgb=max(vec3(.0),rgb);
- ${gulmarg ? `float sunVeil=pow(max(1.-length(screen-vec2(-.03,.08))*1.35,.001),3.2)*.055;
- rgb=mix(rgb*vec3(1.045,1.015,1.03)+vec3(.011,.0075,.004)*sunVeil,rgb,interior.a);` : ""}
+ ${gulmarg ? `vec2 sOff=screen-sunScreen.xy;
+ float sDist=length(sOff);
+ float sWide=pow(max(1.-sDist*.95,.001),2.8)*sunScreen.z;
+ float sCore=pow(max(1.-sDist*2.6,.001),6.)*sunScreen.z;
+ float sStreak=pow(max(1.-abs(sOff.y)*9.5,.001),4.)*pow(max(1.-abs(sOff.x)*1.4,.001),2.2)*sunScreen.z;
+ float luma=dot(rgb,vec3(.2126,.7152,.0722));
+ vec3 splitTone=mix(vec3(.96,.99,1.05),vec3(1.04,1.01,.97),smoothstep(.05,.65,luma));
+ rgb=mix(rgb*splitTone+vec3(.028,.019,.010)*sWide+vec3(.085,.062,.034)*sCore+vec3(.048,.034,.018)*sStreak,rgb,interior.a);` : ""}
  rgb=mix(rgb*.76,rgb,interior.a);
  rgb=(rgb*(1.73*rgb+.21))/(rgb*(1.87*rgb+.925)+.147);
  rgb*=(1.-.49*rd)*(1.-actionLens*.39*r2*r2);
@@ -55864,8 +55891,8 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         j[i * 4] = rnd();
         j[i * 4 + 1] = rnd();
         j[i * 4 + 2] = rnd();
-        // Keep ~25% of far ambient snowflakes for lighter, clearer snowfall.
-        j[i * 4 + 3] = i < slots ? i % 6 ? 1 : 0 : i % 4 === 0 ? 2 : 99;
+        // Keep ~25% of far ambient snowflakes on Winter; Gulmarg keeps only ultra-sparse post-rain mist motes.
+        j[i * 4 + 3] = gulmarg ? (i < slots ? 99 : i % 18 === 0 ? 2 : 99) : (i < slots ? i % 6 ? 1 : 0 : i % 4 === 0 ? 2 : 99);
       }
       let sequence = 879153;
       const nextFlake = () => (sequence = Math.imul(sequence, 1664525) + 1013904223 >>> 0) / 4294967296;
@@ -55873,8 +55900,8 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         j[i * 4] = nextFlake();
         j[i * 4 + 1] = nextFlake();
         j[i * 4 + 2] = nextFlake();
-        // Keep ~25% of near snowflakes.
-        j[i * 4 + 3] = i % 4 === 0 ? 3 : 99;
+        // Keep ~25% of near snowflakes on Winter; disabled on post-rain Gulmarg.
+        j[i * 4 + 3] = gulmarg ? 99 : (i % 4 === 0 ? 3 : 99);
       }
       g.setAttribute("seed", new T.InstancedBufferAttribute(j, 4));
       const origins = new T.InstancedBufferAttribute(births, 4).setUsage(T.DynamicDrawUsage);
@@ -56872,6 +56899,8 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
     u.sensorCrop = { value: new T.Vector2(1, 1) };
     u.rallyFlash = { value: 0 };
     u.eyelids = { value: 0 };
+    const gSunWorld = V(-0.06, 0.18, -0.98).normalize(), gSunView = V();
+    if (gulmarg) u.sunScreen = { value: new T.Vector3(0, 0.08, 0.6) };
     let outputRect = null;
     function sizeDrive(width, height = width * 9 / 16) {
       const wide = lightPhone && width === 1216 && visibleFrame.x === 0 && visibleFrame.y > 0;
@@ -57151,6 +57180,18 @@ varying vec2 v;void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`, fragmen
       u.previous.value.multiplyMatrices(wc.projectionMatrix, wc.matrixWorldInverse);
       setDriveFocal(st.lensKmh ?? st.speed * 3.6);
       cameraPose(st, !exporting);
+      if (gulmarg) {
+        gSunView.copy(gSunWorld).transformDirection(wc.matrixWorldInverse);
+        const fwd = -gSunView.z;
+        if (fwd > 0.12) {
+          const pe = wc.projectionMatrix.elements;
+          u.sunScreen.value.set(
+            Math.max(-0.85, Math.min(0.85, gSunView.x * pe[0] / fwd * 0.5)),
+            Math.max(-0.65, Math.min(0.65, gSunView.y * pe[5] / fwd * 0.5)),
+            Math.max(0, Math.min(1, (fwd - 0.12) / 0.85))
+          );
+        } else u.sunScreen.value.z = 0;
+      }
       u.previous.value.multiply(wc.matrixWorld).multiply(wc.projectionMatrixInverse);
       const viewCamera = thirdPerson ? wc : cam;
       u.localBeam.value.extractRotation(viewCamera.matrixWorld).multiply(viewCamera.projectionMatrixInverse);
