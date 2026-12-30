@@ -46357,7 +46357,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         if (!empty) for (const side of [-1, 1]) {
           for (let j = 0; j < 5; j++) {
             const s = s0 + (j + rand()) * 7.2;
-            const pine = rand() < 0.55;
+            const pine = rand() < 0.4;
             place(pine ? 5 + int(4) : int(5), s, side, between(7.43, 10.63), between(0.76, 1.24), between(0.78, 1.39), between(0.86, 1.16));
           }
           for (let j = 0; j < 3; j++) {
@@ -46366,7 +46366,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
           }
           for (let j = 0; j < 6; j++) {
             const s = s0 + (j + rand()) * 6;
-            place(rand() < 0.45 ? 5 + int(4) : int(5), s, side, between(10.3, 16), between(0.87, 1.35), between(0.8, 1.57), between(0.49, 0.82));
+            place(rand() < 0.35 ? 5 + int(4) : int(5), s, side, between(10.3, 16), between(0.87, 1.35), between(0.8, 1.57), between(0.49, 0.82));
           }
           for (let j = 0; j < 18; j++) {
             const s = s0 + between(0, 36), x = between(15.2, 46);
@@ -60354,6 +60354,10 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       }, startRoute = function(wantEndless) {
         if (mode !== "ready" || movie.blocked) return;
         if (endless === wantEndless) {
+          if (phoneLayout && !ignitionReady) {
+            flash("Hold GAS for 3 seconds to start");
+            return;
+          }
           introGo();
           readyGas = false;
           return;
@@ -60907,7 +60911,68 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           flash("\u041A\u043E\u0434 \u0442\u0440\u0430\u0441\u0441\u044B \xB7 " + rallyCode);
         }
       });
+      const startButton = get("start");
+      if (phoneLayout) {
+        get("startLabel").textContent = "Hold GAS · 3 sec";
+        get("startHint").textContent = "Press and hold for 3 seconds to start the engine";
+        const updateIgnitionHold = () => {
+          if (!ignitionHoldStart || mode !== "ready") return;
+          const progress = Math.min(1, (performance.now() - ignitionHoldStart) / 3000);
+          startButton.style.setProperty("--ignition-progress", `${Math.round(progress * 100)}%`);
+          if (progress >= 1) {
+            ignitionHoldStart = 0;
+            startButton.removeAttribute("data-igniting");
+            ignitionReady = true;
+            introGo();
+            readyGas = true;
+            flash("Engine started");
+            return;
+          }
+          ignitionHoldFrame = requestAnimationFrame(updateIgnitionHold);
+        };
+        const beginIgnitionHold = () => {
+          if (mode !== "ready" || ignitionHoldStart) return;
+          ignitionHoldStart = performance.now();
+          startButton.dataset.igniting = "true";
+          ignitionHoldFrame = requestAnimationFrame(updateIgnitionHold);
+        };
+        const endIgnitionHold = () => {
+          if (ignitionHoldFrame) cancelAnimationFrame(ignitionHoldFrame);
+          ignitionHoldFrame = 0;
+          ignitionHoldStart = 0;
+          startButton.removeAttribute("data-igniting");
+          startButton.style.removeProperty("--ignition-progress");
+        };
+        startButton.addEventListener("pointerdown", (event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          ignitionPointerId = event.pointerId;
+          startButton.setPointerCapture(event.pointerId);
+          beginIgnitionHold();
+        });
+        const releaseIgnitionPointer = (event) => {
+          if (event.pointerId !== ignitionPointerId) return;
+          ignitionPointerId = null;
+          endIgnitionHold();
+        };
+        startButton.addEventListener("pointerup", releaseIgnitionPointer);
+        startButton.addEventListener("pointercancel", releaseIgnitionPointer);
+        startButton.addEventListener("keydown", (event) => {
+          if (event.repeat || !["Enter", " "].includes(event.key)) return;
+          event.preventDefault();
+          beginIgnitionHold();
+        });
+        startButton.addEventListener("keyup", (event) => {
+          if (["Enter", " "].includes(event.key)) endIgnitionHold();
+        });
+        startButton.addEventListener("blur", endIgnitionHold);
+      }
       click("start", () => {
+        if (phoneLayout) {
+          if (!ignitionReady) flash("Hold GAS for 3 seconds to start");
+          ignitionReady = false;
+          return;
+        }
         introGo();
         readyGas = true;
       });
@@ -61239,6 +61304,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       });
       let shotCar = null, shotClock = 0, lastShot = null, shotLens = null, shotReady = false, renderTimer = 0, waterClock = 0;
       let frameLimit = 0, frameDeadline = null, exportingMovie = false;
+      let ignitionHoldStart = 0, ignitionHoldFrame = 0, ignitionPointerId = null, ignitionReady = false;
       let qualityTip = null;
       let languagePicker, driverDesk, desktopPad, touchLayout;
       let hudHint = null, musicHint = null, revArc = null, revStep = -1;
@@ -61272,8 +61338,10 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       }
       if (launch) {
         if (launch.record) movie.toggle();
-        introGo();
-        readyGas = false;
+        if (!phoneLayout) {
+          introGo();
+          readyGas = false;
+        }
       }
       if (mode === "ready") titleFrame(performance.now());
       else draw(1);
