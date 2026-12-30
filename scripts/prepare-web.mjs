@@ -6,7 +6,6 @@ const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const outputDirectory = resolve(projectRoot, "dist")
 const appFiles = [
   "index.html",
-  "iphone-44.html",
   "minus-34.html",
   "drive-v87.jpg",
   "rave34-ui.css",

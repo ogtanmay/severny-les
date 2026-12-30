@@ -48,15 +48,15 @@
   ];
 
   const GRADES = [
+    { id: "std", label: "60 FPS" },
     { id: "hdr", label: "HDR" },
     { id: "film", label: "Film" },
     { id: "cold", label: "Cold" },
-    { id: "std", label: "Std" },
   ];
 
   const defaultPrefs = {
     car: "e34",
-    grade: "hdr",
+    grade: "std",
     mode: "rally", // rally | sprint | prologue | stages
     stageId: "ss1",
     subwoofer: 60,
@@ -1102,6 +1102,20 @@
   let fpsFrames = 0;
   let fpsLastSample = performance.now();
 
+  const kmhEl = document.getElementById("kmh");
+  const streaksEl = document.getElementById("r34-streaks");
+  const chainEl = document.getElementById("r34-drift-chain");
+  const bestEl = document.getElementById("r34-drift-pts");
+  const finishEl = document.getElementById("finish");
+  const subConeEl = stereoModal.querySelector(".r34-sub-cone");
+
+  let lastStreakOpacity = -1;
+  let lastShownScore = -1;
+  let lastDriftMult = -1;
+  let lastBestScore = -1;
+  let lastDriverCue = "";
+  let lastDriftLabel = "";
+
   const touchDown = (code) => !!document.querySelector(`#touch button[data-key="${code}"].down`);
 
   const tick = (now) => {
@@ -1117,14 +1131,13 @@
         fpsFrames = 0;
         fpsLastSample = now;
       }
-    } else {
+    } else if (fpsFrames !== 0) {
       fpsFrames = 0;
       fpsLastSample = now;
     }
 
     const isDriving = document.body.classList.contains("drive");
     const isCrash = document.body.classList.contains("impact");
-    const kmhEl = document.getElementById("kmh");
     const kmh = kmhEl ? Number.parseFloat(kmhEl.textContent || "0") || 0 : 0;
 
     const gas = keys.has("KeyW") || keys.has("ArrowUp") || touchDown("KeyW");
@@ -1133,21 +1146,27 @@
     const steerR = keys.has("KeyD") || keys.has("ArrowRight") || touchDown("KeyD");
     const handbrake = keys.has("Space") || touchDown("Space");
 
-    // Speed-driven HDR dark-straight vignette & marker streak intensity
-    const speedNorm = isDriving ? Math.min(1, kmh / 135) : 0.15;
-    document.documentElement.style.setProperty("--r34-speed-norm", speedNorm.toFixed(3));
+    // Update speed edge glow directly on element (no root style recalc)
+    const speedNorm = isDriving ? Math.min(1, kmh / 135) : 0;
+    if (streaksEl && Math.abs(speedNorm - lastStreakOpacity) > 0.04) {
+      lastStreakOpacity = speedNorm;
+      streaksEl.style.opacity = speedNorm.toFixed(2);
+    }
 
-    // Subwoofer pulse simulation reactive to throttle + speed + stage bass
+    // Subwoofer pulse (animate cone ONLY when stereo modal is open)
     subPhase += dt * (gas ? 9.5 : 4.2);
     const pulse = isDriving && gas ? Math.pow(Math.max(0, Math.sin(subPhase)), 3) * (prefs.subwoofer / 100) : 0;
-    document.documentElement.style.setProperty("--r34-sub-pulse", pulse.toFixed(3));
-    if (stageEl) stageEl.classList.toggle("r34-bass-bump", isDriving && prefs.subwoofer >= 40);
+    if (!stereoModal.hidden && subConeEl) {
+      subConeEl.style.transform = `scale(${(1 + pulse * 0.14).toFixed(3)})`;
+    }
 
     // Web Audio dynamic layers (E92 V8 voice & subtle trunk sub)
     updateE92Voice(kmh, gas, isDriving && !isCrash);
     if (isDriving && !isCrash && gas) triggerSubPulse(pulse);
 
     // Rally Drift Scoring Engine
+    let nextCue = lastDriverCue;
+    let nextLabel = lastDriftLabel;
     if (isDriving && !isCrash) {
       const sliding = (steerL || steerR) && kmh > 26 && (handbrake || (gas && kmh > 46));
       if (sliding) {
@@ -1156,7 +1175,7 @@
         driftHold = 1.25;
         driftMult = Math.min(5, 1 + Math.floor(activeDrift / 380));
         driftBox.classList.add("active");
-        driftLabelEl.textContent = handbrake ? "Handbrake Slide" : "Drift Angle";
+        nextLabel = handbrake ? "Handbrake Slide" : "Drift Angle";
       } else if (driftHold > 0) {
         driftHold -= dt;
         if (driftHold <= 0 && activeDrift > 0) {
@@ -1169,37 +1188,52 @@
           activeDrift = 0;
           driftMult = 1;
           driftBox.classList.remove("active");
-          driftLabelEl.textContent = "Drift";
+          nextLabel = "Drift";
         }
       }
 
-      // Driver reactive state cue
-      if (handbrake) driverCueEl.textContent = "Handbrake";
-      else if (sliding) driverCueEl.textContent = "Countersteer";
-      else if (brake && kmh > 30) driverCueEl.textContent = "Hard Brake";
-      else if (kmh > 110) driverCueEl.textContent = "Flat Out";
-      else driverCueEl.textContent = (CARS[prefs.car] || CARS.e34).label;
+      if (handbrake) nextCue = "Handbrake";
+      else if (sliding) nextCue = "Countersteer";
+      else if (brake && kmh > 30) nextCue = "Hard Brake";
+      else if (kmh > 110) nextCue = "Flat Out";
+      else nextCue = (CARS[prefs.car] || CARS.e34).label;
     } else if (isCrash) {
       activeDrift = 0;
       driftMult = 1;
       driftBox.classList.remove("active");
-      driverCueEl.textContent = "Impact";
+      nextCue = "Impact";
     } else if (!isDriving && totalDrift > 0) {
       totalDrift = 0;
       activeDrift = 0;
       driftMult = 1;
     }
 
+    if (nextCue !== lastDriverCue) {
+      lastDriverCue = nextCue;
+      driverCueEl.textContent = nextCue;
+    }
+    if (nextLabel !== lastDriftLabel) {
+      lastDriftLabel = nextLabel;
+      driftLabelEl.textContent = nextLabel;
+    }
+
     const stageKey = prefs.mode === "stages" ? prefs.stageId : prefs.mode;
     const shownScore = totalDrift + Math.round(activeDrift * driftMult);
-    driftScoreEl.textContent = shownScore.toLocaleString();
-    const chainEl = document.getElementById("r34-drift-chain");
-    const bestEl = document.getElementById("r34-drift-pts");
-    if (chainEl) chainEl.textContent = `×${driftMult}`;
-    if (bestEl) bestEl.textContent = `Best ${(prefs.bestDrift[stageKey] || 0).toLocaleString()}`;
+    if (shownScore !== lastShownScore) {
+      lastShownScore = shownScore;
+      driftScoreEl.textContent = shownScore.toLocaleString();
+    }
+    if (chainEl && driftMult !== lastDriftMult) {
+      lastDriftMult = driftMult;
+      chainEl.textContent = `×${driftMult}`;
+    }
+    const bestVal = prefs.bestDrift[stageKey] || 0;
+    if (bestEl && bestVal !== lastBestScore) {
+      lastBestScore = bestVal;
+      bestEl.textContent = `Best ${bestVal.toLocaleString()}`;
+    }
 
     // Track 6-stage completion when finish screen opens
-    const finishEl = document.getElementById("finish");
     if (finishEl && !finishEl.hidden && prefs.mode === "stages" && !prefs.completedStages.includes(prefs.stageId)) {
       prefs.completedStages.push(prefs.stageId);
       savePrefs();

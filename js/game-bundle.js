@@ -54479,12 +54479,12 @@ vec4 wipeMarks(vec2 p){
         let a = new T.DirectionalLight(16777215, 1);
         a.castShadow = true;
         a.userData.fullShadowSize = size;
-        const edge = detail.compactShadows ? 640 : size;
+        const edge = detail.compactShadows ? 512 : Math.min(size, 768);
         a.shadow.mapSize.set(edge, edge);
         Object.assign(a.shadow.camera, { left: -1.32, right: 1.32, bottom: -1.25, top: 1.25, near: 0.1, far: 16 });
         a.shadow.normalBias = 15e-4;
         a.shadow.bias = -15e-5;
-        a.shadow.radius = 2;
+        a.shadow.radius = 1;
         a.target.position.set(0.13, 0.852, -0.52);
         room.add(a, a.target);
         return a;
@@ -56371,7 +56371,7 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
       hd: { label: "720p", width: 1280 },
       compact: { label: "540p", width: 960 }
     };
-    let displayMode = lightPhone ? "compact" : handheld ? "hd" : "native";
+    let displayMode = (lightPhone || handheld) ? "compact" : "hd";
     try {
       const saved = localStorage.getItem(graphicsKey);
       if (Object.hasOwn(displayModes, saved)) displayMode = saved;

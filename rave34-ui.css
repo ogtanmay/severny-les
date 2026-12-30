@@ -40,25 +40,24 @@ h1, h2, #kmh, #gear, #r34-drift-score, .r34-display {
   font-variant-numeric: tabular-nums;
 }
 
-/* ── HDR & Night Lighting Grades applied to the live WebGL canvas ────────── */
+/* ── Lighting Grades (default "std" uses zero CSS filter pass for locked 60 FPS) ── */
 #stage canvas {
-  transition: filter 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: filter, transform;
+  will-change: transform;
 }
 html[data-r34-grade="hdr"] #stage canvas {
-  filter: contrast(1.1) saturate(1.16) brightness(1.06);
+  filter: contrast(1.08) saturate(1.12) brightness(1.05);
 }
 html[data-r34-grade="film"] #stage canvas {
-  filter: contrast(1.14) saturate(0.92) sepia(0.08) brightness(1.03);
+  filter: contrast(1.12) saturate(0.92) sepia(0.08) brightness(1.03);
 }
 html[data-r34-grade="cold"] #stage canvas {
-  filter: contrast(1.12) saturate(1.08) hue-rotate(-6deg) brightness(1.05);
+  filter: contrast(1.1) saturate(1.06) hue-rotate(-6deg) brightness(1.04);
 }
 html[data-r34-grade="std"] #stage canvas {
   filter: none;
 }
 
-/* ── Subtle model-matched headlight beam & alive dark-straight optics ────── */
+/* ── Lightweight model-matched headlight beam & dark-straight optics ─────── */
 #r34-optics {
   position: fixed;
   inset: 0;
@@ -71,35 +70,31 @@ html[data-r34-grade="std"] #stage canvas {
   inset: 0;
   background:
     radial-gradient(64% 48% at 50% 62%, var(--r34-beam-tint), transparent 72%),
-    radial-gradient(120% 90% at 50% 50%, transparent 56%, rgba(2, 4, 8, calc(0.28 + var(--r34-speed-norm) * 0.32)) 100%);
-  transition: background 0.4s ease;
+    radial-gradient(120% 90% at 50% 50%, transparent 58%, rgba(2, 4, 8, 0.36) 100%);
 }
-/* Speed-driven roadside amber marker streaks along screen edges */
+/* Compositor-only amber edge glow (no blur filter overhead) */
 #r34-streaks {
   position: absolute;
   inset: 0;
-  opacity: calc(var(--r34-speed-norm) * 0.85);
-  transition: opacity 0.18s linear;
+  opacity: 0;
+  will-change: opacity;
+  transition: opacity 0.16s linear;
 }
 #r34-streaks::before,
 #r34-streaks::after {
   content: "";
   position: absolute;
-  top: 42%;
-  width: 24vw;
-  height: 18vh;
-  background: linear-gradient(90deg, rgba(255, 162, 66, 0.22), transparent);
-  filter: blur(22px);
-  transform: translateZ(0);
+  top: 38%;
+  width: 22vw;
+  height: 24vh;
+  background: radial-gradient(70% 60% at 0% 50%, rgba(255, 162, 66, 0.14), transparent 72%);
 }
 #r34-streaks::before {
-  left: -4vw;
-  opacity: calc(0.2 + var(--r34-sub-pulse) * 0.35);
+  left: 0;
 }
 #r34-streaks::after {
-  right: -4vw;
+  right: 0;
   transform: scaleX(-1);
-  opacity: calc(0.2 + var(--r34-sub-pulse) * 0.35);
 }
 
 /* Orange turn signal ambient cockpit bounce */
@@ -130,10 +125,7 @@ html[data-r34-blinker="hazard"] #r34-sig-right {
   opacity: 1;
 }
 
-/* Subtle trunk subwoofer cockpit bass pulse */
-#stage.r34-bass-bump {
-  transform: scale(calc(1 + var(--r34-sub-pulse) * 0.008));
-}
+/* Keep canvas unscaled for crisp, stutter-free 60 FPS */
 
 /* ── Instant-Open Film Loading Backdrop (Item 2: Fast Loading) ───────────── */
 #load {
@@ -339,15 +331,15 @@ body.drive #r34-brand-bar {
 #actions button,
 #scalePicker,
 #chooseMode button {
-  background: var(--r34-surface) !important;
+  background: rgba(10, 13, 19, 0.84) !important;
   border-color: var(--r34-border) !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 #chooseMode button[aria-pressed="true"] {
   border-color: var(--r34-border-strong) !important;
   color: var(--r34-accent) !important;
-  background: rgba(255, 181, 116, 0.12) !important;
+  background: rgba(255, 181, 116, 0.14) !important;
 }
 #pause .menu,
 #audioPanel .mixBox,
@@ -356,10 +348,10 @@ body.drive #r34-brand-bar {
 #mirrorPanel .menu,
 #lensPanel .menu,
 #cameraSettings {
-  background: var(--r34-surface-strong) !important;
+  background: rgba(9, 11, 17, 0.94) !important;
   border: 1px solid var(--r34-border) !important;
-  backdrop-filter: blur(22px) !important;
-  -webkit-backdrop-filter: blur(22px) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border-radius: 16px !important;
 }
 
@@ -377,10 +369,9 @@ body.drive #r34-brand-bar {
   align-items: center;
   gap: 2px;
   padding: 3px;
-  background: var(--r34-surface);
+  background: rgba(10, 13, 19, 0.86);
   border: 1px solid var(--r34-border);
   border-radius: 10px;
-  backdrop-filter: blur(14px);
 }
 .r34-seg-btn {
   padding: 6px 12px !important;
@@ -782,12 +773,12 @@ body.drive:not(.hud-hidden) #r34-hud-extra {
 
 /* ── Redesigned Mobile Touch Buttons (Item 11) ───────────────────────────── */
 html.handheld #touch button {
-  background: rgba(11, 14, 20, 0.62) !important;
+  background: rgba(11, 14, 20, 0.72) !important;
   border: 1px solid rgba(255, 255, 255, 0.24) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border-radius: 16px !important;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.36);
 }
 html.handheld #touch button[data-key="KeyW"] {
   background: linear-gradient(180deg, rgba(255, 181, 116, 0.26), rgba(255, 110, 36, 0.22)) !important;
