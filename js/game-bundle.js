@@ -60354,10 +60354,6 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       }, startRoute = function(wantEndless) {
         if (mode !== "ready" || movie.blocked) return;
         if (endless === wantEndless) {
-          if (phoneLayout && !ignitionReady) {
-            flash("Hold GAS for 3 seconds to start");
-            return;
-          }
           introGo();
           readyGas = false;
           return;
@@ -60911,68 +60907,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           flash("\u041A\u043E\u0434 \u0442\u0440\u0430\u0441\u0441\u044B \xB7 " + rallyCode);
         }
       });
-      const startButton = get("start");
-      if (phoneLayout) {
-        get("startLabel").textContent = "Hold GAS · 3 sec";
-        get("startHint").textContent = "Press and hold for 3 seconds to start the engine";
-        const updateIgnitionHold = () => {
-          if (!ignitionHoldStart || mode !== "ready") return;
-          const progress = Math.min(1, (performance.now() - ignitionHoldStart) / 3000);
-          startButton.style.setProperty("--ignition-progress", `${Math.round(progress * 100)}%`);
-          if (progress >= 1) {
-            ignitionHoldStart = 0;
-            startButton.removeAttribute("data-igniting");
-            ignitionReady = true;
-            introGo();
-            readyGas = true;
-            flash("Engine started");
-            return;
-          }
-          ignitionHoldFrame = requestAnimationFrame(updateIgnitionHold);
-        };
-        const beginIgnitionHold = () => {
-          if (mode !== "ready" || ignitionHoldStart) return;
-          ignitionHoldStart = performance.now();
-          startButton.dataset.igniting = "true";
-          ignitionHoldFrame = requestAnimationFrame(updateIgnitionHold);
-        };
-        const endIgnitionHold = () => {
-          if (ignitionHoldFrame) cancelAnimationFrame(ignitionHoldFrame);
-          ignitionHoldFrame = 0;
-          ignitionHoldStart = 0;
-          startButton.removeAttribute("data-igniting");
-          startButton.style.removeProperty("--ignition-progress");
-        };
-        startButton.addEventListener("pointerdown", (event) => {
-          if (event.button !== 0) return;
-          event.preventDefault();
-          ignitionPointerId = event.pointerId;
-          startButton.setPointerCapture(event.pointerId);
-          beginIgnitionHold();
-        });
-        const releaseIgnitionPointer = (event) => {
-          if (event.pointerId !== ignitionPointerId) return;
-          ignitionPointerId = null;
-          endIgnitionHold();
-        };
-        startButton.addEventListener("pointerup", releaseIgnitionPointer);
-        startButton.addEventListener("pointercancel", releaseIgnitionPointer);
-        startButton.addEventListener("keydown", (event) => {
-          if (event.repeat || !["Enter", " "].includes(event.key)) return;
-          event.preventDefault();
-          beginIgnitionHold();
-        });
-        startButton.addEventListener("keyup", (event) => {
-          if (["Enter", " "].includes(event.key)) endIgnitionHold();
-        });
-        startButton.addEventListener("blur", endIgnitionHold);
-      }
       click("start", () => {
-        if (phoneLayout) {
-          if (!ignitionReady) flash("Hold GAS for 3 seconds to start");
-          ignitionReady = false;
-          return;
-        }
         introGo();
         readyGas = true;
       });
@@ -61304,7 +61239,6 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       });
       let shotCar = null, shotClock = 0, lastShot = null, shotLens = null, shotReady = false, renderTimer = 0, waterClock = 0;
       let frameLimit = 0, frameDeadline = null, exportingMovie = false;
-      let ignitionHoldStart = 0, ignitionHoldFrame = 0, ignitionPointerId = null, ignitionReady = false;
       let qualityTip = null;
       let languagePicker, driverDesk, desktopPad, touchLayout;
       let hudHint = null, musicHint = null, revArc = null, revStep = -1;
@@ -61338,10 +61272,8 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       }
       if (launch) {
         if (launch.record) movie.toggle();
-        if (!phoneLayout) {
-          introGo();
-          readyGas = false;
-        }
+        introGo();
+        readyGas = false;
       }
       if (mode === "ready") titleFrame(performance.now());
       else draw(1);
