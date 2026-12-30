@@ -368,6 +368,65 @@ body.marathon #line{height:2px}
  .handheld #routeInfo{margin-top:5px}
  .handheld #rallyBest{display:none}
 }
+
+/* Refined thumb controls for compact touch screens. */
+@media (hover:none), (pointer:coarse){
+ .handheld body.drive #touch{
+  align-items:flex-end;gap:clamp(8px,3vw,24px);isolation:isolate;
+ }
+ .handheld body.drive #touch>div{
+  align-items:flex-end;gap:clamp(5px,1.5vw,10px);padding:7px;
+  border:1px solid #ffffff20;border-radius:26px;
+  background:linear-gradient(180deg,#111720a8,#05070bb8);
+  box-shadow:inset 0 1px #ffffff12,0 8px 24px #0008;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+ }
+ .handheld body.drive #touch>div:first-child button{
+  width:clamp(52px,15vw,70px);height:clamp(52px,15vw,70px);flex:0 0 auto;
+  border-radius:50%;border-color:#ffffff35;
+  background:linear-gradient(150deg,#272d35d9,#0b0e13ed);
+  box-shadow:inset 0 1px #ffffff20,0 3px 8px #0009;
+ }
+ .handheld body.drive #touch>div:first-child button svg{width:24px;height:24px;stroke-width:2.2}
+ .handheld body.drive #touch>div:last-child button{
+  width:clamp(48px,14vw,66px);height:clamp(56px,11dvh,72px);flex:0 0 auto;
+  border-radius:18px;border-color:#ffffff30;background:linear-gradient(160deg,#222832e8,#0b0e13f2);
+  box-shadow:inset 0 1px #ffffff1b,0 3px 8px #0009;
+  font-size:11px;font-weight:750;letter-spacing:.07em;
+ }
+ .handheld body.drive #touch>div:last-child button[data-key="KeyW"]{
+  height:clamp(68px,14dvh,92px);color:#ffd4a4;border-color:#ffb57480;
+  background:linear-gradient(160deg,#593c2dd9,#1a120ef5);
+ }
+ .handheld body.drive #touch button{transition:transform .14s cubic-bezier(.2,.8,.2,1),background-color .18s ease,border-color .18s ease,box-shadow .18s ease;}
+ .handheld body.drive #touch button:active,
+ .handheld body.drive #touch button.down{
+  transform:translateY(2px) scale(.96);border-color:#ffc489b0;
+  background:linear-gradient(150deg,#ffc489,#ff9a52);color:#21130a;
+  box-shadow:inset 0 2px 5px #6b321f55,0 1px 3px #0008;
+ }
+ .handheld body.drive #touch button:focus-visible{outline:2px solid #ffd1a4;outline-offset:3px}
+ .handheld body.drive:not(.hud-hidden) #r34-hud-extra{
+  right:var(--edgeR);bottom:calc(var(--edgeB) + clamp(68px,14dvh,92px) + 14px);gap:6px;
+ }
+ .handheld body.drive #r34-drift-score{font-size:clamp(22px,6vw,30px)}
+ .handheld body.drive #r34-drift-label,
+ .handheld body.drive #r34-drift-sub,
+ .handheld body.drive #r34-driver-cue{font-size:10px}
+}
+@media(max-width:375px) and (orientation:portrait){
+ .handheld body.drive #touch{gap:5px}
+ .handheld body.drive #touch>div{gap:4px;padding:5px;border-radius:22px}
+ .handheld body.drive #touch>div:last-child button{font-size:10px;letter-spacing:.035em}
+}
+@media(max-height:430px) and (orientation:landscape){
+ .handheld body.drive #touch>div{padding:4px}
+ .handheld body.drive #touch>div:last-child button{height:50px}
+ .handheld body.drive #touch>div:last-child button[data-key="KeyW"]{height:58px}
+}
+@media(prefers-reduced-motion:reduce){
+ .handheld body.drive #touch button{transition:none}
+}
 #saveMixBox{display:flex;align-items:center;justify-content:space-between;flex:none;gap:8px;padding:12px 22px 15px;border-top:1px solid #ffffff1c;background:#0d1016}
 #mixCaption,#mixHint{display:block;font:600 13px/1.45 var(--sans,system-ui)}
 #mixHint{font:12px/1.4 system-ui;color:#b5bac2}
