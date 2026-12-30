@@ -1,1 +1,6 @@
-window.addEventListener("error",function(){let a=document.getElementById('load');if(a&&!a.hidden)a.textContent=northLocale.tr("Не удалось запустить 3D. Открой файл в Chrome с аппаратным ускорением WebGL 2.")})
+window.addEventListener("error", function () {
+  var a = document.getElementById("load");
+  if (a && !a.hidden) {
+    a.textContent = "Failed to start 3D. Open this page in Chrome with WebGL 2 hardware acceleration enabled.";
+  }
+});

@@ -1,200 +1,199 @@
 <!DOCTYPE html>
-<html lang="ru"><head>
+<html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#020304">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="−34°">
+<meta name="apple-mobile-web-app-title" content="Routes of Kashmir">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>−34° · Winter Rally · rave34</title>
+<title>Routes of Kashmir · Winter Rally</title>
 <script src="./js/touch-init.js"></script>
 <link rel="stylesheet" href="./styles/game.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="./rave34-ui.css"></head>
 <body>
 <dialog class="menu" id="screenHelp" aria-labelledby="screenHeading">
- <h2 id="screenHeading">Игра без панелей Safari</h2>
- <p>Открой игру в Safari. Нажми «Поделиться» и выбери «На экран „Домой“».</p>
- <p>Если есть переключатель «Открыть как веб‑приложение», включи его. Нажми «Добавить» и запусти игру с иконки.</p>
- <button type="button" id="copyGame" hidden>Скопировать ссылку</button>
- <form method="dialog"><button class="primary">Понятно</button></form>
+ <h2 id="screenHeading">Play without Safari’s toolbars</h2>
+ <p>Open the game in Safari. Tap Share, then Add to Home Screen.</p>
+ <p>If you see Open as Web App, turn it on. Tap Add, then launch the game from its icon.</p>
+ <button type="button" id="copyGame" hidden>Copy link</button>
+ <form method="dialog"><button class="primary">Got it</button></form>
 </dialog>
-<main id="stage" aria-label="Зимняя трасса, вид из салона BMW"></main>
-<div id="load">Подготовка трассы…</div>
+<main id="stage" aria-label="Winter road seen from inside a BMW"></main>
+<div id="load">Preparing the course…</div>
 <script src="./js/locale.js"></script>
 <audio id="sound" preload="none" loop muted src="./assets/audio/music.m4a"></audio>
 <dialog id="moviePanel" class="menu" aria-labelledby="movieTitle" aria-describedby="movieDetail">
-<div class="tag">MP4 &nbsp; / &nbsp; 1920 × 1080 &nbsp; / &nbsp; 30 кадров/с</div>
-<h2 id="movieTitle">Запись заезда</h2><p id="movieDetail"></p>
-<div id="movieTrack" role="progressbar" aria-label="Экспорт заезда" aria-valuemin="0" aria-valuemax="100" hidden><div id="movieBar"></div></div>
+<div class="tag">MP4 &nbsp; / &nbsp; 1920 × 1080 &nbsp; / &nbsp; 30 fps</div>
+<h2 id="movieTitle">Record run</h2><p id="movieDetail"></p>
+<div id="movieTrack" role="progressbar" aria-label="Export run" aria-valuemin="0" aria-valuemax="100" hidden><div id="movieBar"></div></div>
 <div id="movieControls">
-<a hidden class="primary" id="movieDownload" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Скачать MP4</a>
-<button id="movieAgain" class="primary" hidden>Повторить экспорт</button><button id="movieClose">Закрыть</button></div>
+<a hidden class="primary" id="movieDownload" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download MP4</a>
+<button id="movieAgain" class="primary" hidden>Retry export</button><button id="movieClose">Close</button></div>
 </dialog>
-<div id="actions"><button id="movie" aria-keyshortcuts="V" title="Записать заезд · V"><i aria-hidden="true"></i><span id="movieText" class="btnLabel">Записать заезд</span><kbd class="btnLabel">V</kbd></button><button id="motor" title="Звук · M" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M11 4 5.8 9H2.5v6h3.3l5.2 5Z"/><path id="motorWave" d="M15 8.5a5 5 0 0 1 0 7M18 5a9.5 9.5 0 0 1 0 14"/><path id="motorMute" d="m15 9 6 6m0-6-6 6"/></svg></button><button id="cameraMode" type="button" title="Third-person camera · C" aria-label="Switch camera view" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM7 7l1.5-3h7L17 7m-5 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/></svg><span class="btnLabel">Camera</span></button>
-<a id="authorProfile" href="https://www.instagram.com/mamon.xx" target="_blank" rel="noopener noreferrer" dir="ltr" aria-label="Instagram · mamon.xx" title="Instagram · mamon.xx"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.75" y="2.75" width="18.5" height="18.5" rx="5.4"/><circle cx="12" cy="12" r="4.45"/><circle cx="17.63" cy="6.45" r="1.16" fill="currentColor" stroke="none"/></svg><span>mamon.xx</span></a>
-<button id="options" aria-label="Пауза и настройки" title="Пауза и настройки · Esc"><svg viewBox="0 0 24 24"><path d="M5 5h14M5 12h14M5 19h14"/></svg><span class="btnLabel">Управление</span></button>
-<button id="full" aria-label="Во весь экран" title="Во весь экран · L"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div>
+<div id="actions"><button id="motor" title="Audio · M" aria-label="Audio"><svg viewBox="0 0 24 24"><path d="M11 4 5.8 9H2.5v6h3.3l5.2 5Z"/><path id="motorWave" d="M15 8.5a5 5 0 0 1 0 7M18 5a9.5 9.5 0 0 1 0 14"/><path id="motorMute" d="m15 9 6 6m0-6-6 6"/></svg></button><button id="cameraMode" type="button" title="Third-person camera · C" aria-label="Switch camera view" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM7 7l1.5-3h7L17 7m-5 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/></svg><span class="btnLabel">Camera</span></button>
+<button id="options" aria-label="Pause & settings" title="Pause & settings · Esc"><svg viewBox="0 0 24 24"><path d="M5 5h14M5 12h14M5 19h14"/></svg><span class="btnLabel">Controls</span></button>
+<button id="full" aria-label="Fullscreen" title="Fullscreen · L"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div>
 <section id="intro">
 <div id="scalePicker">
  <svg class="scaleIcon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v3m-4 0h8M6 13l4-4 3 3 4-4"/></svg>
- <span class="scaleTitle" aria-hidden="true">Графика</span><span id="scaleLabel" aria-hidden="true">Full HD</span>
+ <span class="scaleTitle" aria-hidden="true">Graphics</span><span id="scaleLabel" aria-hidden="true">Full HD</span>
  <svg class="chevron" aria-hidden="true" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg>
- <select id="resolution" aria-label="Разрешение игры" title="Выбрать разрешение">
+ <select id="resolution" aria-label="Game resolution" title="Choose resolution">
   <option value="native">Full HD · 1920 × 1080</option>
   <option value="hd">720p · 1280 × 720</option>
   <option value="compact">684p · 1216 × 684</option>
  </select>
 </div>
-<div><div id="chooseMode" role="group" aria-label="Режим заезда">
-<button id="chooseRally" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 12C9 8 7.7 6.6 5.4 6.6A5.4 5.4 0 0 0 5.4 17.4C10.8 17.4 13.2 6.6 18.6 6.6A5.4 5.4 0 0 1 18.6 17.4C16.3 17.4 15 16 12 12Z"/></svg>Бесконечное ралли</button>
-<button id="chooseSprint" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 8 3-4"/></svg>Спринт · 2,5 км</button>
-</div><h1 dir="ltr">−34°</h1>
-<div class="row"><button id="start" class="primary"><kbd>W</kbd> Дать газ <svg viewBox="0 0 20 20"><path d="M5 4l5 6-5 6M11 4l5 6-5 6"/></svg></button>
-<div class="keyBar"><span><kbd>A</kbd><kbd>D</kbd> Руль</span><span><kbd>S</kbd> Тормоз</span><span><kbd>Пробел</kbd> Ручник</span></div></div>
-<div id="routeInfo"><button id="copyCode" title="Скопировать код трассы"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M4 13H3V3h10v1"/></svg><span id="seedLabel"></span></button><button id="newRally">Новая трасса</button><span id="miniBest"></span></div></div>
-<div class="map"><svg id="mapView" viewBox="0 0 320 66" aria-label="Профиль трассы"></svg><div class="mapLegend"><span id="mapCaption">BMW E34 &nbsp; · &nbsp; Задний привод</span><span id="bestIntro"></span></div></div>
+<div><div id="chooseMode" role="group" aria-label="Race mode">
+<button id="chooseRally" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 12C9 8 7.7 6.6 5.4 6.6A5.4 5.4 0 0 0 5.4 17.4C10.8 17.4 13.2 6.6 18.6 6.6A5.4 5.4 0 0 1 18.6 17.4C16.3 17.4 15 16 12 12Z"/></svg>Endless rally</button>
+<button id="chooseSprint" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v3m6 3 2-2m-8 8 3-4"/></svg>Sprint · 2.5 km</button>
+</div><h1 dir="ltr">Routes of Kashmir</h1>
+<div class="row"><button id="start" class="primary"><kbd>W</kbd> Hit the gas <svg viewBox="0 0 20 20"><path d="M5 4l5 6-5 6M11 4l5 6-5 6"/></svg></button>
+<div class="keyBar"><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>S</kbd> Brake</span><span><kbd>Space</kbd> Handbrake</span></div></div>
+<div id="routeInfo"><button id="copyCode" title="Copy stage code"><svg viewBox="0 0 20 20"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M4 13H3V3h10v1"/></svg><span id="seedLabel"></span></button><button id="newRally">New stage</button><span id="miniBest"></span></div></div>
+<div class="map"><svg id="mapView" viewBox="0 0 320 66" aria-label="Stage profile"></svg><div class="mapLegend"><span id="mapCaption">BMW E34 &nbsp; · &nbsp; RWD</span><span id="bestIntro"></span></div></div>
 </section>
 <section id="hud" hidden>
-<div id="distance"><div class="row"><span id="elapsed">0:00.00</span><span id="meters">0 <span>/ 2500 м</span></span></div><div id="line"><i id="fill"></i></div><div id="rallyBest" hidden></div></div>
+<div id="distance"><div class="row"><span id="elapsed">0:00.00</span><span id="meters">0 <span>/ 2500 m</span></span></div><div id="line"><i id="fill"></i></div><div id="rallyBest" hidden></div></div>
 <div id="note"><svg viewBox="0 0 32 32"><path id="turnIcon"/></svg><div><div id="noteDistance"></div><div id="noteSpeed"></div></div></div>
-<div id="speedo"><span id="kmh">0</span><div><span id="gear">1</span><small>км/ч</small></div></div>
+<div id="speedo"><span id="kmh">0</span><div><span id="gear">1</span><small>km/h</small></div></div>
 <div id="status"><div id="stateLabel"></div><div id="stateText"></div></div></section>
 <div id="touch">
-<div><button data-key="KeyA" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-key="KeyD" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
-<div><button data-key="Space">Ручник</button><button data-key="KeyS">Тормоз</button><button data-key="KeyW">Газ</button></div>
+<div><button data-key="KeyA" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-key="KeyD" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div><button data-key="Space">Handbrake</button><button data-key="KeyS">Brake</button><button data-key="KeyW">Throttle</button></div>
 </div>
 <div id="toast" hidden></div>
 <section id="audioPanel" role="dialog" aria-modal="true" aria-labelledby="audioTitle" hidden>
  <div class="mixBox">
-  <header><h2 id="audioTitle">Звук</h2>
-   <button id="soundMode" aria-pressed="true" title="Включить или выключить звук · M">Звук вкл.</button>
-   <button id="resetAudio" title="Исходные значения на всех вкладках">Сбросить всё</button>
-   <button id="closeAudio" title="Назад · Esc" aria-label="Вернуться в меню паузы"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+  <header><h2 id="audioTitle">Audio</h2>
+   <button id="soundMode" aria-pressed="true" title="Mute or unmute audio · M">Audio On</button>
+   <button id="resetAudio" title="Reset defaults on all tabs">Reset all</button>
+   <button id="closeAudio" title="Back · Esc" aria-label="Back to pause menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
   </header>
   <div class="listen">
-   <div class="listenBar" role="group" aria-label="Прослушивание мотора и выхлопа">
-    <button id="testIdle" aria-pressed="false">Холостые</button>
-    <button id="testGas" aria-pressed="false">Под газом</button>
-    <span id="mixRPM">— об/мин</span>
+   <div class="listenBar" role="group" aria-label="Preview engine and exhaust">
+    <button id="testIdle" aria-pressed="false">Idle</button>
+    <button id="testGas" aria-pressed="false">Throttle</button>
+    <span id="mixRPM">— RPM</span>
    </div>
-   <div class="meterRow">Приглушение мотора<i aria-hidden="true"><b id="duckBar"></b></i><output id="duckValue" aria-live="off">0,0 дБ</output></div>
+   <div class="meterRow">Engine ducking<i aria-hidden="true"><b id="duckBar"></b></i><output id="duckValue" aria-live="off">0.0 dB</output></div>
   </div>
-  <nav aria-label="Настройки звука">
-   <button id="audioTabMix" aria-pressed="true">Микс</button>
-   <button id="audioTabMotor" aria-pressed="false">Мотор</button>
-   <button id="audioTabExhaust" aria-pressed="false">Выхлоп</button>
-   <button id="audioTabSide" aria-pressed="false">Сайдчейн</button>
+  <nav aria-label="Audio settings">
+   <button id="audioTabMix" aria-pressed="true">Mix</button>
+   <button id="audioTabMotor" aria-pressed="false">Engine</button>
+   <button id="audioTabExhaust" aria-pressed="false">Exhaust</button>
+   <button id="audioTabSide" aria-pressed="false">Sidechain</button>
   </nav>
   <div id="mixControls"></div>
-  <div id="saveMixBox"><div><strong id="mixCaption"></strong><small id="mixHint" role="status">Все 23 настройки в одном файле</small></div>
-    <button id="saveMix" type="button" title="Сохранить текущие настройки для переноса на iPhone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Микс для iPhone</button>
+  <div id="saveMixBox"><div><strong id="mixCaption"></strong><small id="mixHint" role="status">All 23 settings in one file</small></div>
+    <button id="saveMix" type="button" title="Save current settings to transfer to iPhone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Mix for iPhone</button>
   </div>
  </div>
 </section>
 <section id="pause" hidden><div class="menu">
-<div id="pauseMode" class="tag">−34° &nbsp; / &nbsp; 2,5 км</div><h2 id="menuTitle">Пауза</h2>
-<div class="row"><button id="resume" class="primary">Продолжить</button><button id="repeat" title="С начала · R">На старт</button></div>
+<div id="pauseMode" class="tag">Routes of Kashmir &nbsp; / &nbsp; 2.5 km</div><h2 id="menuTitle">Pause</h2>
+<div class="row"><button id="resume" class="primary">Resume</button><button id="repeat" title="Restart · R">Restart</button></div>
 <div id="frameReport" hidden><span id="frameValues"></span><span id="frameLow"></span></div>
-<div class="options"><button id="assist" aria-pressed="true">Помощь · вкл</button><button id="optic">Оптика</button><button id="hidehud" aria-pressed="true">Интерфейс</button><button id="wipe">Взмах щёток</button></div>
+<div class="options"><button id="assist" aria-pressed="true">Assist · On</button><button id="optic">Optics</button><button id="hidehud" aria-pressed="true">HUD</button><button id="wipe">Wipe once</button></div>
 <div id="movieTools">
-<button id="moviePause" title="MP4 · Full HD · 30 кадров/с · Стерео" aria-keyshortcuts="V"><i aria-hidden="true"></i><strong id="moviePauseText">Записать заезд</strong><kbd>V</kbd></button>
-<button id="movieRetry" hidden>Повторить экспорт</button><button id="movieLast" hidden>Последний MP4</button></div>
-<button id="openAudio"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 5v14M12 2v20M16 8v8M20 6v12"/></svg><strong>Звук</strong><small>Микс, фильтр, мотор и выхлоп</small><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+<button id="moviePause" title="MP4 · Full HD · 30 fps · Stereo" aria-keyshortcuts="V"><i aria-hidden="true"></i><strong id="moviePauseText">Record run</strong><kbd>V</kbd></button>
+<button id="movieRetry" hidden>Retry export</button><button id="movieLast" hidden>Latest MP4</button></div>
+<button id="openAudio"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 5v14M12 2v20M16 8v8M20 6v12"/></svg><strong>Audio</strong><small>Mix, filter, engine and exhaust</small><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
 <div id="cameraSettings" role="group" aria-labelledby="cameraTitle">
- <header><strong id="cameraTitle">Камера</strong><button id="resetCamera" aria-label="Сбросить наклон головы и тряску" title="Вернуть оба эффекта к 100%">Сбросить</button></header>
+ <header><strong id="cameraTitle">Camera</strong><button id="resetCamera" aria-label="Reset head lean and shake" title="Reset both effects to 100%">Reset</button></header>
  <div class="cameraRanges">
   <div>
-   <div class="cameraScale"><label for="leanStrength">Наклон головы</label><output id="leanStrengthValue" for="leanStrength">100%</output></div>
-   <input type="range" min="0" max="200" step="1" value="100" id="leanStrength" title="Двойной щелчок для сброса до 100%">
+   <div class="cameraScale"><label for="leanStrength">Head lean</label><output id="leanStrengthValue" for="leanStrength">100%</output></div>
+   <input type="range" min="0" max="200" step="1" value="100" id="leanStrength" title="Double-click to reset to 100%">
   </div>
   <div>
-   <div class="cameraScale"><label for="impactStrength">Тряска при ударах</label><output id="impactStrengthValue" for="impactStrength">100%</output></div>
-   <input type="range" min="0" max="200" step="1" value="100" id="impactStrength" title="Двойной щелчок для сброса до 100%">
+   <div class="cameraScale"><label for="impactStrength">Impact shake</label><output id="impactStrengthValue" for="impactStrength">100%</output></div>
+   <input type="range" min="0" max="200" step="1" value="100" id="impactStrength" title="Double-click to reset to 100%">
   </div>
  </div>
  <div class="viewSettings">
-  <button id="openSeat" aria-controls="seatPanel">Посадка и объектив<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-  <button id="openMirrors" aria-controls="mirrorPanel">Боковые зеркала<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button id="openSeat" aria-controls="seatPanel">Seat and lens<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button id="openMirrors" aria-controls="mirrorPanel">Side mirrors<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
  </div>
 </div>
-<div class="helpRow"><b>Газ · тормоз / задний ход</b><span><kbd>W</kbd> <kbd>S</kbd> &nbsp; или &nbsp; ↑ ↓</span></div>
-<div class="helpRow"><b>Руль · ручник</b><span><kbd>A</kbd> <kbd>D</kbd> &nbsp; <kbd>Пробел</kbd></span></div>
-<div class="helpRow"><b>На старт</b><span><kbd>R</kbd></span></div>
-<div class="helpRow"><b>Дворники · скрыть интерфейс</b><span><kbd>E</kbd> <kbd>H</kbd></span></div>
-<div class="helpRow"><b>Обзор · пауза</b><span>Потянуть мышью &nbsp; <kbd>Esc</kbd></span></div>
+<div class="helpRow"><b>Gas · brake / reverse</b><span><kbd>W</kbd> <kbd>S</kbd> &nbsp; or &nbsp; ↑ ↓</span></div>
+<div class="helpRow"><b>Steer · handbrake</b><span><kbd>A</kbd> <kbd>D</kbd> &nbsp; <kbd>Space</kbd></span></div>
+<div class="helpRow"><b>Restart</b><span><kbd>R</kbd></span></div>
+<div class="helpRow"><b>Wipers · hide HUD</b><span><kbd>E</kbd> <kbd>H</kbd></span></div>
+<div class="helpRow"><b>Look around · pause</b><span>Drag with the mouse &nbsp; <kbd>Esc</kbd></span></div>
 
-<p>В повороте коротко потяни ручник и отпусти. Держи газ, угол лови короткими нажатиями в сторону заноса. Для выхода приотпусти газ и подержи контрруль чуть дольше.</p>
+<p>Tap the handbrake entering a corner and release. Stay on the throttle and catch the angle with quick steering taps. To exit, lift slightly and hold countersteer a moment longer.</p>
 </div></section>
 <section id="mirrorPanel" aria-labelledby="mirrorTitle" hidden>
- <strong id="mirrorTitle">Боковые зеркала</strong>
- <div class="views" role="group" aria-label="Ракурс для проверки">
-   <button id="mirrorLeft" aria-pressed="true" aria-label="Посмотреть на левое зеркало">Левое</button>
-   <button id="mirrorRight" aria-pressed="false" aria-label="Посмотреть на правое зеркало">Правое</button>
-   <button id="mirrorDriver" aria-pressed="false">За рулём</button>
+ <strong id="mirrorTitle">Side mirrors</strong>
+ <div class="views" role="group" aria-label="Preview angle">
+   <button id="mirrorLeft" aria-pressed="true" aria-label="Look at left mirror">Left</button>
+   <button id="mirrorRight" aria-pressed="false" aria-label="Look at right mirror">Right</button>
+   <button id="mirrorDriver" aria-pressed="false">Driver view</button>
  </div>
  <div class="cameraRanges">
-  <div class="cameraScale"><label for="mirrorHeight">Высота на стойке</label><output id="mirrorHeightValue" for="mirrorHeight">0 см</output></div>
+  <div class="cameraScale"><label for="mirrorHeight">Mount height</label><output id="mirrorHeightValue" for="mirrorHeight">0 cm</output></div>
   <input id="mirrorHeight" type="range" min="-4" max="10" step="0.5" value="0">
-  <div class="cameraScale"><label for="mirrorSize">Размер с креплением</label><output id="mirrorSizeValue" for="mirrorSize">100%</output></div>
+  <div class="cameraScale"><label for="mirrorSize">Mirror size</label><output id="mirrorSizeValue" for="mirrorSize">100%</output></div>
   <input id="mirrorSize" type="range" min="70" max="130" step="1" value="100">
-  <small>Оба зеркала меняются вместе. Основание каждого остаётся на стойке.</small>
+  <small>Both mirrors scale together while staying anchored to the pillar.</small>
  </div>
- <div class="row"><button id="resetMirrors">Сбросить</button><button id="closeMirrors" class="primary">Готово <kbd>Esc</kbd></button></div>
+ <div class="row"><button id="resetMirrors">Reset</button><button id="closeMirrors" class="primary">Done <kbd>Esc</kbd></button></div>
 </section>
 <section id="seatPanel" aria-labelledby="seatTitle" hidden>
- <strong id="seatTitle">Посадка и объектив</strong>
- <div class="views" role="group" aria-label="Режим настройки объектива">
-  <button id="seatTab" aria-controls="seatBase" aria-pressed="true">Посадка</button>
-  <button id="speedLensTab" aria-controls="speedPane" aria-pressed="false">На скорости</button>
+ <strong id="seatTitle">Seat and lens</strong>
+ <div class="views" role="group" aria-label="Lens settings">
+  <button id="seatTab" aria-controls="seatBase" aria-pressed="true">Seat</button>
+  <button id="speedLensTab" aria-controls="speedPane" aria-pressed="false">At speed</button>
  </div>
  <div class="cameraRanges" id="seatBase">
-  <div class="cameraScale"><label for="focalLength">Фокусное расстояние</label><output id="focalLengthValue" for="focalLength">18 мм</output></div>
-  <small id="focalHint">Эквивалент для кадра шириной 36 мм</small>
+  <div class="cameraScale"><label for="focalLength">Focal length</label><output id="focalLengthValue" for="focalLength">18 mm</output></div>
+  <small id="focalHint">Equivalent for a 36 mm wide frame</small>
   <input id="focalLength" type="range" min="14" max="35" step="0.5" value="18" aria-describedby="focalHint">
-  <div class="cameraScale"><label for="seatX">Влево / вправо</label><output id="seatXValue" for="seatX">0 см</output></div>
+  <div class="cameraScale"><label for="seatX">Left / right</label><output id="seatXValue" for="seatX">0 cm</output></div>
   <input id="seatX" type="range" min="-10" max="10" step="1" value="0">
-  <div class="cameraScale"><label for="seatY">Ниже / выше</label><output id="seatYValue" for="seatY">0 см</output></div>
+  <div class="cameraScale"><label for="seatY">Lower / higher</label><output id="seatYValue" for="seatY">0 cm</output></div>
   <input id="seatY" type="range" min="-8" max="8" step="1" value="0">
-  <div class="cameraScale"><label for="seatZ">Назад / вперёд</label><output id="seatZValue" for="seatZ">0 см</output></div>
+  <div class="cameraScale"><label for="seatZ">Back / forward</label><output id="seatZValue" for="seatZ">0 cm</output></div>
   <input id="seatZ" type="range" min="-12" max="10" step="1" value="0">
-  <div class="cameraScale"><label for="seatPitch">Наклон взгляда</label><output id="seatPitchValue" for="seatPitch">+4°</output></div>
-  <input id="seatPitch" type="range" min="-8" max="8" step="0.5" value="4" aria-label="Наклон взгляда, положительные значения вверх">
+  <div class="cameraScale"><label for="seatPitch">View tilt</label><output id="seatPitchValue" for="seatPitch">+4°</output></div>
+  <input id="seatPitch" type="range" min="-8" max="8" step="0.5" value="4" aria-label="View tilt, positive tilts up">
  </div>
  <div class="cameraRanges" id="speedPane" hidden>
-  <div class="cameraScale"><label for="speedLensEnabled">Расширение кадра</label><button id="speedLensEnabled" aria-pressed="true">Вкл.</button></div>
-  <div class="cameraScale"><label for="speedStart">Начало</label><output id="speedStartValue" for="speedStart">75 км/ч</output></div>
+  <div class="cameraScale"><label for="speedLensEnabled">Widen field of view</label><button id="speedLensEnabled" aria-pressed="true">On</button></div>
+  <div class="cameraScale"><label for="speedStart">Starts at</label><output id="speedStartValue" for="speedStart">75 km/h</output></div>
   <input type="range" min="0" max="155" step="1" value="75" id="speedStart">
-  <div class="cameraScale"><label for="speedEnd">Полное расширение</label><output id="speedEndValue" for="speedEnd">120 км/ч</output></div>
+  <div class="cameraScale"><label for="speedEnd">Full width at</label><output id="speedEndValue" for="speedEnd">120 km/h</output></div>
   <input type="range" min="5" max="160" step="1" value="120" id="speedEnd">
-  <div class="cameraScale"><label for="speedFocal">Конечное фокусное</label><output id="speedFocalValue" for="speedFocal">16 мм</output></div>
+  <div class="cameraScale"><label for="speedFocal">Final focal length</label><output id="speedFocalValue" for="speedFocal">16 mm</output></div>
   <input type="range" min="14" max="18" step="0.5" value="16" id="speedFocal">
   <small id="speedLensRange"></small>
   <div id="speedSample">
-   <div class="cameraScale"><label for="speedPreview">Предпросмотр</label><output id="speedPreviewValue" for="speedPreview">120 км/ч</output></div>
+   <div class="cameraScale"><label for="speedPreview">Preview</label><output id="speedPreviewValue" for="speedPreview">120 km/h</output></div>
    <input type="range" min="0" max="160" step="1" value="120" id="speedPreview">
-   <div class="cameraScale">В кадре сейчас <output id="speedLensValue" for="speedPreview speedFocal speedEnd speedStart">16 мм</output></div>
+   <div class="cameraScale">Current focal length <output id="speedLensValue" for="speedPreview speedFocal speedEnd speedStart">16 mm</output></div>
   </div>
  </div>
- <div class="row"><button id="resetSeat" title="Вернуть начальные настройки посадки и объектива">Сбросить</button><button id="closeSeat" class="primary">Готово <kbd>Esc</kbd></button></div>
+ <div class="row"><button id="resetSeat" title="Reset seat position and lens defaults">Reset</button><button id="closeSeat" class="primary">Done <kbd>Esc</kbd></button></div>
 </section>
-<section id="lensPanel" aria-label="Оптика" hidden>
- <div class="topline"><strong>Оптика</strong><button id="closeLens" title="Закрыть" aria-label="Закрыть настройки"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+<section id="lensPanel" aria-label="Optics" hidden>
+ <div class="topline"><strong>Optics</strong><button id="closeLens" title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
  <div id="sliders">
- <label for="barrel">Искажение<output for="barrel">17%</output></label>
- <input type="range" min="0" max="100" step="1" value="17" id="barrel" aria-label="Бочкообразная дисторсия">
- <label for="fringe">Хроматические аберрации<output for="fringe">0%</output></label>
- <input type="range" min="0" max="100" step="1" value="0" id="fringe" aria-label="Хроматические аберрации">
- <label for="edgeBlur">Размытие краёв<output for="edgeBlur">0%</output></label>
- <input type="range" min="0" max="100" step="1" value="0" id="edgeBlur" aria-label="Размытие краёв">
+ <label for="barrel">Distortion<output for="barrel">17%</output></label>
+ <input type="range" min="0" max="100" step="1" value="17" id="barrel" aria-label="Barrel distortion">
+ <label for="fringe">Chromatic aberration<output for="fringe">0%</output></label>
+ <input type="range" min="0" max="100" step="1" value="0" id="fringe" aria-label="Chromatic aberration">
+ <label for="edgeBlur">Edge blur<output for="edgeBlur">0%</output></label>
+ <input type="range" min="0" max="100" step="1" value="0" id="edgeBlur" aria-label="Edge blur">
  </div>
- <div class="row"><button id="compareLens" aria-pressed="false">Без эффектов <kbd>B</kbd></button><button id="resetLens" title="Начальные значения">Сбросить</button></div>
+ <div class="row"><button id="compareLens" aria-pressed="false">Compare raw <kbd>B</kbd></button><button id="resetLens" title="Reset defaults">Reset</button></div>
 </section>
 
-<section id="finish" hidden><div><div class="tag" id="finishTitle">Финиш &nbsp; / &nbsp; 2,5 км</div><h2 id="total"></h2>
-<p id="result"></p><div class="row"><button id="again" class="primary" aria-keyshortcuts="R Enter"><kbd>R</kbd> Ещё заезд</button><button id="finishMenu">Меню</button></div></div></section>
+<section id="finish" hidden><div><div class="tag" id="finishTitle">Finish &nbsp; / &nbsp; 2.5 km</div><h2 id="total"></h2>
+<p id="result"></p><div class="row"><button id="again" class="primary" aria-keyshortcuts="R Enter"><kbd>R</kbd> Race again</button><button id="finishMenu">Menu</button></div></div></section>
 <section id="crash" hidden aria-labelledby="crashTitle" aria-describedby="crashDistance">
- <div role="status" aria-atomic="true"><div class="tag" id="crashDistance"></div><h2 id="crashTitle">Удар в дерево</h2></div>
- <div class="row"><button id="crashStart" class="primary" aria-keyshortcuts="R Enter"><kbd>R</kbd> На старт</button><button id="crashMenu">Меню</button></div>
+ <div role="status" aria-atomic="true"><div class="tag" id="crashDistance"></div><h2 id="crashTitle">Hit a tree</h2></div>
+ <div class="row"><button id="crashStart" class="primary" aria-keyshortcuts="R Enter"><kbd>R</kbd> Restart</button><button id="crashMenu">Menu</button></div>
 </section>
 <script src="./js/error-fallback.js"></script>
 

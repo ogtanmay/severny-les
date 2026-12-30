@@ -1,11 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   −34° · rave34.com Upgrade Controller
+   Routes of Kashmir · Upgrade Controller
    Non-destructive modular layer over the existing WebGL 2 rally simulation.
    ═══════════════════════════════════════════════════════════════════════════ */
 (() => {
   "use strict";
 
-  const STORE_KEY = "rave34.prefs.v1";
+  const STORE_KEY = "rave34.prefs.v2";
   const RECORDS_API = "https://minus34-records.minus34-rally.workers.dev";
 
   const CARS = {
@@ -44,7 +44,7 @@
     { id: "ss3", short: "SS3", name: "Amber Hairpins", dist: 2500, targetDrift: 2600, seed: "R34-AMBR-03" },
     { id: "ss4", short: "SS4", name: "Dark Straight", dist: 2500, targetDrift: 2200, seed: "R34-DARK-04" },
     { id: "ss5", short: "SS5", name: "Blizzard Ridge", dist: 3000, targetDrift: 3200, seed: "R34-BLIZ-05" },
-    { id: "ss6", short: "SS6", name: "−34° Final", dist: 3500, targetDrift: 4000, seed: "R34-FINL-06" },
+    { id: "ss6", short: "SS6", name: "Kashmir Final", dist: 3500, targetDrift: 4000, seed: "R34-FINL-06" },
   ];
 
   const GRADES = [
@@ -65,11 +65,8 @@
     stereoUrl: "",
     bestDrift: {},
     completedStages: [],
-    instaGrade: "hdr",
-    instaWatermark: true,
-    instaSpeed: 1,
     eye112: false,
-    showFps: false,
+    showFps: true,
   };
 
   let prefs = { ...defaultPrefs };
@@ -123,7 +120,7 @@
     el("div", { class: "r34-film-scrim" }),
     el("div", { id: "r34-boot-content" }, [
       el("div", { html: burningWheelSVG("r34-wheel-svg lg") }),
-      el("div", { id: "r34-boot-title", text: "−34°" }),
+      el("div", { id: "r34-boot-title", text: "Routes of Kashmir" }),
       el("div", { id: "r34-boot-sub", text: "Night forest winter rally · Preparing snow stage" }),
       el("div", { id: "r34-boot-bar" }, [el("i")]),
     ]),
@@ -227,7 +224,7 @@
   const brandBar = el("div", { id: "r34-brand-bar" }, [
     el("div", { class: "r34-wheel-logo", html: burningWheelSVG() }),
     el("div", { id: "r34-brand-text" }, [
-      el("span", { id: "r34-brand-name", text: "rave34" }),
+      el("span", { id: "r34-brand-name", text: "Routes of Kashmir" }),
       el("span", { "aria-hidden": "true", style: "color:rgba(255,255,255,.28)", text: "·" }),
       el("span", { id: "r34-players-wrap" }, [playersNum, playersLabel]),
     ]),
@@ -381,13 +378,11 @@
     if (blinkerMode === "off") {
       blinkerLit = false;
       delete document.documentElement.dataset.r34Blinker;
-      updateSignalButtons();
       return;
     }
     blinkerLit = true;
     document.documentElement.dataset.r34Blinker = blinkerMode;
     playRelayClick(true);
-    updateSignalButtons();
     blinkerTimer = setInterval(() => {
       blinkerLit = !blinkerLit;
       if (blinkerLit) {
@@ -397,18 +392,7 @@
         delete document.documentElement.dataset.r34Blinker;
         playRelayClick(false);
       }
-      updateSignalButtons();
     }, 420);
-  };
-
-  const btnSigL = el("button", { class: "r34-ind-btn", type: "button", title: "Left signal (Z)", "aria-label": "Left turn signal", text: "◀", onclick: () => setBlinker("left") });
-  const btnHazard = el("button", { class: "r34-ind-btn", type: "button", title: "Hazards (B)", "aria-label": "Hazard lights", text: "△", onclick: () => setBlinker("hazard") });
-  const btnSigR = el("button", { class: "r34-ind-btn", type: "button", title: "Right signal (X)", "aria-label": "Right turn signal", text: "▶", onclick: () => setBlinker("right") });
-
-  const updateSignalButtons = () => {
-    btnSigL.classList.toggle("lit", blinkerLit && (blinkerMode === "left" || blinkerMode === "hazard"));
-    btnSigR.classList.toggle("lit", blinkerLit && (blinkerMode === "right" || blinkerMode === "hazard"));
-    btnHazard.classList.toggle("lit", blinkerLit && blinkerMode === "hazard");
   };
 
   /* ── 8. Garage, Prologue, 6-Stage Rally & HDR Strip in #intro ───────────── */
@@ -460,20 +444,6 @@
             applyCar(car.id);
             toast(`${car.fullName} · ${car.voice}`);
           },
-        })
-      )
-    );
-
-    const gradeGroup = el("div", { class: "r34-seg-group", role: "group", "aria-label": "Lighting preset" },
-      GRADES.map((g) =>
-        el("button", {
-          type: "button",
-          class: "r34-seg-btn",
-          "data-r34-grade-btn": g.id,
-          "aria-pressed": String(prefs.grade === g.id),
-          title: `Lighting: ${g.label}`,
-          text: g.label,
-          onclick: () => applyGrade(g.id),
         })
       )
     );
@@ -536,28 +506,7 @@
 
     const menuStrip = el("div", { id: "r34-menu-strip" }, [
       carGroup,
-      gradeGroup,
       stageModeGroup,
-      el("button", {
-        type: "button",
-        class: "r34-seg-btn r34-action-btn",
-        text: "Stereo",
-        onclick: () => openStereo(true),
-      }),
-      el("button", {
-        type: "button",
-        class: "r34-seg-btn r34-action-btn",
-        text: "For Insta",
-        onclick: () => openInsta(true),
-      }),
-      el("button", {
-        type: "button",
-        id: "r34-intro-fps",
-        class: "r34-seg-btn r34-action-btn",
-        "aria-pressed": String(!!prefs.showFps),
-        text: prefs.showFps ? "FPS: On" : "FPS: Off",
-        onclick: () => setShowFps(!prefs.showFps),
-      }),
     ]);
 
     if (modeAnchor && modeAnchor.parentNode) {
@@ -565,32 +514,6 @@
       modeAnchor.parentNode.insertBefore(stagesRow, modeAnchor.nextSibling);
     }
     applyCar(prefs.car);
-  }
-
-  /* ── 9. Top-Right Quick Actions (#actions): Stereo + For Insta ──────────── */
-  const actionsBar = document.getElementById("actions");
-  if (actionsBar) {
-    const stereoActionBtn = el("button", {
-      id: "r34-btn-stereo",
-      type: "button",
-      title: "Car Stereo · Subwoofer · SoundCloud & Audius",
-      "aria-expanded": "false",
-      onclick: () => openStereo(stereoModal.hidden),
-    }, [el("span", { class: "r34-lbl", text: "Stereo" })]);
-
-    const instaActionBtn = el("button", {
-      id: "r34-btn-insta",
-      type: "button",
-      title: "For Insta 9:16 Clip Studio",
-      "aria-expanded": "false",
-      onclick: () => openInsta(instaModal.hidden),
-    }, [el("span", { class: "r34-lbl", text: "For Insta" })]);
-
-    // Insert clean minimal SVG icons inside buttons
-    stereoActionBtn.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="9" cy="12" r="2.2"/><path d="M14.5 10.5h3.5M14.5 13.5h2.5"/></svg>`);
-    instaActionBtn.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>`);
-
-    actionsBar.prepend(instaActionBtn, stereoActionBtn);
   }
 
   /* ── 10. Driver Eyes 112 cm Calibration (Item 9) ────────────────────────── */
@@ -630,11 +553,6 @@
       }),
       el("button", {
         type: "button",
-        text: "For Insta",
-        onclick: () => openInsta(true),
-      }),
-      el("button", {
-        type: "button",
         text: "HDR: " + prefs.grade.toUpperCase(),
         id: "r34-pause-hdr",
         onclick: (e) => {
@@ -666,11 +584,6 @@
   const setShowFps = (enabled) => {
     prefs.showFps = !!enabled;
     fpsEl.hidden = !prefs.showFps;
-    const introFps = document.getElementById("r34-intro-fps");
-    if (introFps) {
-      introFps.setAttribute("aria-pressed", String(prefs.showFps));
-      introFps.textContent = prefs.showFps ? "FPS: On" : "FPS: Off";
-    }
     const pauseFps = document.getElementById("r34-pause-fps");
     if (pauseFps) {
       pauseFps.setAttribute("aria-pressed", String(prefs.showFps));
@@ -833,236 +746,9 @@
 
   const openStereo = (show) => {
     stereoModal.hidden = !show;
-    document.getElementById("r34-btn-stereo")?.setAttribute("aria-expanded", String(show));
-    if (show) {
-      instaModal.hidden = true;
-      document.getElementById("r34-btn-insta")?.setAttribute("aria-expanded", "false");
-    }
   };
 
-  /* ── 12. "For Insta" 9:16 Vertical Framing Guide & Clip Editor (Item 10) ── */
-  const instaGuide = el("div", { id: "r34-insta-guide", hidden: true, "aria-hidden": "true" }, [
-    el("div", { id: "r34-insta-phone" }, [
-      el("div", { class: "r34-insta-top" }, [
-        el("span", { text: "9:16 REELS" }),
-        el("span", { id: "r34-insta-rec-dot", text: "READY" }),
-      ]),
-      el("div", { class: "r34-insta-bot" }, [
-        el("span", { text: "−34°" }),
-        el("span", { id: "r34-insta-bot-car", text: (CARS[prefs.car] || CARS.e34).label }),
-      ]),
-    ]),
-  ]);
-  document.body.append(instaGuide);
-
-  let mediaRec = null;
-  let recChunks = [];
-  let recUrl = null;
-  let recRaf = 0;
-
-  const clipPreview = el("video", { id: "r34-clip-preview", controls: true, playsinline: true, hidden: true });
-  const clipStatus = el("div", { class: "r34-clip-status", text: "Record a vertical 9:16 clip directly from the live 3D view." });
-  const recBtn = el("button", { type: "button", class: "primary", text: "Start 9:16 Recording" });
-  const dlLink = el("a", {
-    class: "r34-seg-btn r34-action-btn",
-    style: "text-decoration:none;display:none;align-items:center;",
-    download: "minus-34-insta.webm",
-    text: "Download Clip",
-  });
-  const guideBtn = el("button", {
-    type: "button",
-    class: "r34-seg-btn r34-action-btn",
-    "aria-pressed": "false",
-    text: "Frame Guide: Off",
-    onclick: () => {
-      const show = instaGuide.hidden;
-      instaGuide.hidden = !show;
-      guideBtn.setAttribute("aria-pressed", String(show));
-      guideBtn.textContent = show ? "Frame Guide: On" : "Frame Guide: Off";
-      const lbl = document.getElementById("r34-insta-bot-car");
-      if (lbl) lbl.textContent = (CARS[prefs.car] || CARS.e34).label;
-    },
-  });
-
-  const instaFilterCss = (grade) => {
-    if (grade === "hdr") return "contrast(1.12) saturate(1.18) brightness(1.06)";
-    if (grade === "vhs") return "contrast(1.16) saturate(0.86) sepia(0.14) brightness(1.03)";
-    if (grade === "cold") return "contrast(1.14) saturate(1.05) hue-rotate(-8deg)";
-    return "none";
-  };
-
-  const stopClipRec = () => {
-    cancelAnimationFrame(recRaf);
-    if (mediaRec && mediaRec.state !== "inactive") mediaRec.stop();
-    recBtn.textContent = "Start 9:16 Recording";
-    const ind = document.getElementById("r34-insta-rec-dot");
-    if (ind) ind.textContent = "READY";
-  };
-
-  recBtn.addEventListener("click", () => {
-    if (mediaRec && mediaRec.state === "recording") {
-      stopClipRec();
-      return;
-    }
-    const srcCanvas = document.querySelector("#stage canvas");
-    if (!srcCanvas || typeof srcCanvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
-      clipStatus.textContent = "In-browser recording is unavailable in this browser. Try the built-in Movie recorder (V).";
-      return;
-    }
-    const out = document.createElement("canvas");
-    out.width = 540;
-    out.height = 960;
-    const ctx = out.getContext("2d");
-    const drawFrame = () => {
-      if (!mediaRec || mediaRec.state !== "recording") return;
-      ctx.save();
-      ctx.filter = instaFilterCss(prefs.instaGrade);
-      const sw = srcCanvas.width || 1280;
-      const sh = srcCanvas.height || 720;
-      const cropW = Math.min(sw, sh * (9 / 16));
-      const sx = (sw - cropW) / 2;
-      ctx.drawImage(srcCanvas, sx, 0, cropW, sh, 0, 0, out.width, out.height);
-      ctx.restore();
-      if (prefs.instaWatermark) {
-        ctx.fillStyle = "rgba(255,255,255,0.88)";
-        ctx.font = "700 32px Chakra Petch, sans-serif";
-        ctx.fillText("−34°", 28, 908);
-        ctx.fillStyle = "rgba(255,181,116,0.9)";
-        ctx.font = "600 18px JetBrains Mono, monospace";
-        ctx.fillText((CARS[prefs.car] || CARS.e34).fullName, 28, 936);
-      }
-      recRaf = requestAnimationFrame(drawFrame);
-    };
-    const stream = out.captureStream(30);
-    recChunks = [];
-    const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-      ? "video/webm;codecs=vp9"
-      : MediaRecorder.isTypeSupported("video/webm")
-      ? "video/webm"
-      : "";
-    mediaRec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
-    mediaRec.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) recChunks.push(e.data);
-    };
-    mediaRec.onstop = () => {
-      const blob = new Blob(recChunks, { type: "video/webm" });
-      if (recUrl) URL.revokeObjectURL(recUrl);
-      recUrl = URL.createObjectURL(blob);
-      clipPreview.src = recUrl;
-      clipPreview.playbackRate = Number(prefs.instaSpeed) || 1;
-      clipPreview.hidden = false;
-      dlLink.href = recUrl;
-      dlLink.style.display = "inline-flex";
-      clipStatus.textContent = `Clip ready (${(blob.size / 1024 / 1024).toFixed(2)} MB · ${prefs.instaSpeed}× preview)`;
-    };
-    mediaRec.start();
-    drawFrame();
-    recBtn.textContent = "Stop Recording";
-    clipStatus.textContent = "Recording live 9:16 clip… close this panel to drive, then return to stop.";
-    const ind = document.getElementById("r34-insta-rec-dot");
-    if (ind) ind.textContent = "REC";
-  });
-
-  const instaModal = el("div", {
-    class: "r34-modal-backdrop",
-    id: "r34-insta-modal",
-    hidden: true,
-    onclick: (e) => {
-      if (e.target === instaModal) openInsta(false);
-    },
-  }, [
-    el("div", { class: "r34-modal-card", role: "dialog", "aria-modal": "true", "aria-label": "For Insta Clip Studio" }, [
-      el("div", { class: "r34-modal-head" }, [
-        el("div", {}, [
-          el("h3", { text: "For Insta · 9:16 Clip Studio" }),
-          el("div", { class: "r34-modal-meta", text: "Vertical Reels framing, color grade, watermark & speed editor" }),
-        ]),
-        el("button", { class: "r34-close-btn", type: "button", "aria-label": "Close clip studio", text: "✕", onclick: () => openInsta(false) }),
-      ]),
-      el("div", { class: "r34-field-row" }, [
-        el("label", { text: "Clip Grade" }),
-        el("div", { class: "r34-seg-group" },
-          [["hdr", "HDR"], ["vhs", "VHS −34°"], ["cold", "Cold"], ["orig", "Original"]].map(([id, lbl]) =>
-            el("button", {
-              type: "button",
-              class: "r34-seg-btn",
-              "aria-pressed": String(prefs.instaGrade === id),
-              text: lbl,
-              onclick: (e) => {
-                prefs.instaGrade = id;
-                savePrefs();
-                e.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
-                e.currentTarget.setAttribute("aria-pressed", "true");
-                clipPreview.style.filter = instaFilterCss(id);
-              },
-            })
-          )
-        ),
-      ]),
-      el("div", { class: "r34-field-row" }, [
-        el("label", { text: "Preview Speed" }),
-        el("div", { class: "r34-seg-group" },
-          [0.5, 1, 1.5].map((sp) =>
-            el("button", {
-              type: "button",
-              class: "r34-seg-btn",
-              "aria-pressed": String(Number(prefs.instaSpeed) === sp),
-              text: `${sp}×`,
-              onclick: (e) => {
-                prefs.instaSpeed = sp;
-                clipPreview.playbackRate = sp;
-                savePrefs();
-                e.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", "false"));
-                e.currentTarget.setAttribute("aria-pressed", "true");
-              },
-            })
-          )
-        ),
-      ]),
-      el("div", { class: "r34-field-row" }, [
-        guideBtn,
-        el("button", {
-          type: "button",
-          class: "r34-seg-btn r34-action-btn",
-          "aria-pressed": String(prefs.instaWatermark),
-          text: prefs.instaWatermark ? "−34° Mark: On" : "−34° Mark: Off",
-          onclick: (e) => {
-            prefs.instaWatermark = !prefs.instaWatermark;
-            savePrefs();
-            e.currentTarget.setAttribute("aria-pressed", String(prefs.instaWatermark));
-            e.currentTarget.textContent = prefs.instaWatermark ? "−34° Mark: On" : "−34° Mark: Off";
-          },
-        }),
-      ]),
-      el("div", { class: "r34-clip-preview-wrap" }, [clipPreview]),
-      clipStatus,
-      el("div", { class: "r34-field-row" }, [
-        recBtn,
-        dlLink,
-        el("button", {
-          type: "button",
-          class: "r34-seg-btn r34-action-btn",
-          text: "Native 1080p MP4",
-          onclick: () => {
-            openInsta(false);
-            document.getElementById("movie")?.click();
-          },
-        }),
-      ]),
-    ]),
-  ]);
-  document.body.append(instaModal);
-
-  const openInsta = (show) => {
-    instaModal.hidden = !show;
-    document.getElementById("r34-btn-insta")?.setAttribute("aria-expanded", String(show));
-    if (show) {
-      stereoModal.hidden = true;
-      document.getElementById("r34-btn-stereo")?.setAttribute("aria-expanded", "false");
-    }
-  };
-
-  /* ── 13. In-Drive HUD Extras: Rally Drift Scoring + Signals + Driver Cue ── */
+  /* ── 12. In-Drive HUD Extras: Rally Drift Scoring + Driver Cue ──────────── */
   const driftScoreEl = el("div", { id: "r34-drift-score", text: "0" });
   const driftSubEl = el("div", { id: "r34-drift-sub" }, [
     el("span", { id: "r34-drift-chain", text: "×1" }),
@@ -1075,7 +761,7 @@
 
   const hudExtra = el("div", { id: "r34-hud-extra" }, [
     driftBox,
-    el("div", { id: "r34-dash-indicators" }, [driverCueEl, btnSigL, btnHazard, btnSigR]),
+    el("div", { id: "r34-dash-indicators" }, [driverCueEl]),
   ]);
   document.body.append(hudExtra);
 

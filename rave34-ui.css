@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   −34° · rave34.com Visual & UX Layer
+   Routes of Kashmir · Visual & UX Layer
    Cohesive obsidian night-rally aesthetic, HDR grading, burning wheel mark,
    garage & stage bars, drift HUD, turn signals, car stereo & 9:16 clip studio.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -191,10 +191,10 @@ html[data-r34-blinker="hazard"] #r34-sig-right {
 }
 #r34-boot-title {
   font-family: var(--r34-font-display);
-  font-size: clamp(44px, 7vw, 84px);
+  font-size: clamp(32px, 5vw, 64px);
   font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 0.95;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
   color: var(--r34-text);
   margin: 0;
 }
@@ -303,10 +303,13 @@ body.drive #r34-brand-bar {
 }
 #intro h1 {
   font-family: var(--r34-font-display) !important;
+  font-size: clamp(30px, 4.6vw, 62px) !important;
+  line-height: 1.04 !important;
   font-weight: 700 !important;
-  letter-spacing: -0.04em !important;
+  letter-spacing: -0.03em !important;
   margin: 10px 0 18px !important;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
 }
@@ -491,48 +494,17 @@ body.drive:not(.hud-hidden) #r34-hud-extra {
   font-weight: 600;
 }
 
-/* Turn-signal & Car badge row in HUD */
+/* Car cue label in HUD */
 #r34-dash-indicators {
   display: flex;
   align-items: center;
-  gap: 10px;
-  pointer-events: auto;
-}
-.r34-ind-btn {
-  width: 34px !important;
-  height: 30px !important;
-  padding: 0 !important;
-  border-radius: 7px !important;
-  background: rgba(11, 14, 20, 0.65) !important;
-  border: 1px solid var(--r34-border) !important;
-  color: rgba(255, 255, 255, 0.45) !important;
-  font-size: 12px !important;
-}
-.r34-ind-btn.lit {
-  color: var(--r34-amber-signal) !important;
-  border-color: rgba(255, 146, 20, 0.65) !important;
-  background: rgba(255, 146, 20, 0.16) !important;
-  box-shadow: 0 0 12px rgba(255, 146, 20, 0.32);
+  gap: 8px;
+  pointer-events: none;
 }
 #r34-driver-cue {
   font-size: 11px;
   color: var(--r34-muted);
   white-space: nowrap;
-  padding-right: 4px;
-}
-
-/* Quick Stereo / Insta buttons added to top-right #actions */
-#r34-btn-stereo,
-#r34-btn-insta {
-  height: 36px;
-  font-size: 13px;
-  padding: 0 12px;
-  white-space: nowrap;
-}
-#r34-btn-stereo[aria-expanded="true"],
-#r34-btn-insta[aria-expanded="true"] {
-  border-color: var(--r34-border-strong) !important;
-  color: var(--r34-accent) !important;
 }
 
 /* ── Compact Car Stereo + Trunk Subwoofer + SoundCloud / Audius Drawer ───── */
@@ -704,72 +676,7 @@ body.drive:not(.hud-hidden) #r34-hud-extra {
   border-bottom-color: var(--r34-accent);
 }
 
-/* ── For Insta 9:16 Phone-Frame Guide & Clip Studio ───────────────────────── */
-#r34-insta-guide {
-  position: fixed;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-#r34-insta-guide[hidden] {
-  display: none !important;
-}
-#r34-insta-phone {
-  height: min(86vh, 92vw * 16 / 9);
-  aspect-ratio: 9 / 16;
-  border: 1.5px solid rgba(255, 181, 116, 0.65);
-  border-radius: 26px;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.56);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 16px;
-}
-#r34-insta-phone .r34-insta-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-family: var(--r34-font-mono);
-  font-size: 11px;
-  color: var(--r34-accent);
-  letter-spacing: 0.08em;
-}
-#r34-insta-phone .r34-insta-bot {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  font-family: var(--r34-font-display);
-  font-size: 13px;
-  color: var(--r34-text);
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
-}
-#r34-clip-preview {
-  width: 100%;
-  max-height: 290px;
-  border-radius: 10px;
-  background: #030407;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-#r34-clip-preview[hidden] {
-  display: none !important;
-}
-.r34-clip-preview-wrap {
-  display: flex;
-  justify-content: center;
-  background: #030407;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 10px;
-}
-.r34-clip-status {
-  font-family: var(--r34-font-mono);
-  font-size: 12px;
-  color: var(--r34-muted);
-}
+
 
 /* ── Redesigned Mobile Touch Buttons (Item 11) ───────────────────────────── */
 html.handheld #touch button {
@@ -797,10 +704,6 @@ html.handheld #touch button.down {
   #r34-brand-name {
     font-size: 17px;
   }
-  #r34-btn-stereo span.r34-lbl,
-  #r34-btn-insta span.r34-lbl {
-    display: none;
-  }
   #r34-hud-extra {
     bottom: clamp(16px, 4vh, 42px);
   }
@@ -817,18 +720,16 @@ html.handheld #touch button.down {
   font-family: var(--r34-font-body) !important;
 }
 
-/* Optional FPS counter (toggled in Settings) */
+/* FPS counter (enabled by default; toggle in Pause menu) */
 #r34-fps {
   position: fixed;
-  top: clamp(78px, 11vh, 110px);
+  top: clamp(64px, 9.5vh, 88px);
   left: var(--gutter);
   z-index: 4;
-  padding: 4px 9px;
-  border-radius: 7px;
+  padding: 3px 8px;
+  border-radius: 6px;
   background: rgba(8, 10, 15, 0.72);
   border: 1px solid var(--r34-border);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   font-family: var(--r34-font-mono);
   font-size: 12px;
   font-weight: 600;
@@ -844,4 +745,15 @@ html.handheld #touch button.down {
 body.hud-hidden #r34-fps {
   opacity: 0.85;
 }
+
+/* English-only: hide legacy language picker & removed author promo */
+#languageButton,
+#languageBackdrop,
+#languageMenu,
+.languageButton,
+#authorProfile,
+#musicHint {
+  display: none !important;
+}
+
 
