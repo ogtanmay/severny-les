@@ -21,7 +21,11 @@
   </main>
   <script>
     const game = document.querySelector('a');
-    game.href = './minus-34.html' + location.search + location.hash;
+    let target = './minus-34.html';
+    try {
+      if (localStorage.getItem('kashmir.road') === 'loop') target = './loop-circuit.html';
+    } catch {}
+    game.href = target + location.search + location.hash;
     location.replace(game.href);
   </script>
 </body>

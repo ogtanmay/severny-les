@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#020304">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Routes of Kashmir">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Routes of Kashmir · Loop Circuit</title>
+<script src="./js/touch-init.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --bg: #03060a;
+    --panel: rgba(10, 14, 20, 0.84);
+    --line: rgba(255, 255, 255, 0.14);
+    --text: #f3f5f8;
+    --muted: rgba(235, 240, 248, 0.64);
+    --accent: #ff9c54;
+    --accent-dim: rgba(255, 156, 84, 0.18);
+    --edgeL: max(14px, env(safe-area-inset-left, 0px));
+    --edgeR: max(14px, env(safe-area-inset-right, 0px));
+    --edgeT: max(12px, env(safe-area-inset-top, 0px));
+    --edgeB: max(12px, env(safe-area-inset-bottom, 0px));
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+    --display: "Chakra Petch", system-ui, sans-serif;
+    --body: "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: var(--body); overscroll-behavior: none; user-select: none;
+  }
+  #stage { position: fixed; inset: 0; touch-action: none; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+
+  button {
+    font: inherit; color: var(--text); cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel);
+    border-radius: 10px; padding: 8px 14px;
+    transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+  }
+  button:hover { border-color: rgba(255, 156, 84, 0.5); }
+  button:active { transform: scale(0.97); }
+  button.primary {
+    background: var(--accent); color: #16100a; border-color: transparent;
+    font-weight: 700;
+  }
+
+  /* Top HUD bar */
+  #topbar {
+    position: fixed; top: var(--edgeT); left: var(--edgeL); right: var(--edgeR);
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 10px; pointer-events: none; z-index: 5;
+  }
+  #lapCard {
+    pointer-events: none; display: flex; flex-direction: column; gap: 2px;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  }
+  #lapCard .row { display: flex; align-items: baseline; gap: 10px; }
+  #lapNum { font: 700 18px/1 var(--display); color: var(--accent); letter-spacing: 0.04em; }
+  #lapTime { font: 600 18px/1 var(--mono); font-variant-numeric: tabular-nums; }
+  #lapSub { font: 500 11px/1.3 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  #actions { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+  #actions button {
+    width: 38px; height: 38px; padding: 0; border-radius: 999px;
+    display: grid; place-items: center; background: rgba(10, 14, 20, 0.72);
+  }
+  #actions svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Minimap */
+  #minimapWrap {
+    position: fixed; top: calc(var(--edgeT) + 48px); right: var(--edgeR);
+    width: 112px; height: 84px; z-index: 4; pointer-events: none;
+    background: rgba(6, 10, 16, 0.56); border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px; padding: 5px;
+  }
+  #minimap { width: 100%; height: 100%; display: block; }
+  .handheld #minimapWrap { width: 92px; height: 68px; top: calc(var(--edgeT) + 44px); }
+
+  /* Bottom HUD readouts */
+  #speedo {
+    position: fixed; left: var(--edgeL); bottom: var(--edgeB);
+    display: flex; align-items: center; gap: 10px; z-index: 4; pointer-events: none;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  }
+  #gear {
+    width: 32px; height: 32px; border-radius: 999px;
+    display: grid; place-items: center; font: 700 15px/1 var(--display);
+    border: 2px solid var(--accent); color: var(--text);
+    background: rgba(10, 14, 20, 0.68);
+  }
+  #kmh { font: 700 38px/1 var(--display); font-variant-numeric: tabular-nums; }
+  #speedo small { font: 600 10px/1 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  #driftBox {
+    position: fixed; right: var(--edgeR); bottom: var(--edgeB);
+    text-align: right; z-index: 4; pointer-events: none;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  }
+  #driftLabel { font: 600 10px/1.2 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  #driftBox.active #driftLabel { color: var(--accent); }
+  #driftScore { font: 700 30px/1 var(--display); font-variant-numeric: tabular-nums; }
+  #driftSub { font: 500 11px/1.3 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+  #driftMult { color: var(--accent); font-weight: 600; }
+
+  /* Handheld touch layout */
+  #touch {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    display: none; justify-content: space-between; align-items: flex-end;
+    padding: 0 var(--edgeR) var(--edgeB) var(--edgeL);
+    pointer-events: none; z-index: 6; touch-action: none;
+  }
+  #touch .cluster { display: flex; align-items: flex-end; gap: 8px; }
+  #touch button {
+    pointer-events: auto; touch-action: none;
+    width: 62px; height: 60px; padding: 0; border-radius: 14px;
+    font: 700 12px/1 var(--mono); letter-spacing: 0.04em;
+    background: rgba(11, 14, 20, 0.76); border-color: rgba(255, 255, 255, 0.24);
+  }
+  #touch button[data-key="KeyW"] {
+    width: 68px; height: 80px; color: var(--accent); border-color: rgba(255, 156, 84, 0.65);
+    background: rgba(255, 156, 84, 0.14);
+  }
+  #touch button.down { background: rgba(255, 156, 84, 0.85); color: #16100a; border-color: transparent; }
+  .handheld body.driving #touch { display: flex; }
+  .handheld #speedo { bottom: calc(var(--edgeB) + 74px); }
+  .handheld #driftBox { bottom: calc(var(--edgeB) + 92px); }
+
+  /* Toast */
+  #toast {
+    position: fixed; left: 50%; top: calc(var(--edgeT) + 8px); transform: translateX(-50%);
+    background: rgba(10, 14, 20, 0.9); border: 1px solid var(--accent);
+    color: var(--text); padding: 6px 14px; border-radius: 999px;
+    font: 600 12px/1.2 var(--mono); z-index: 20; pointer-events: none;
+  }
+
+  /* Overlays */
+  .overlay {
+    position: fixed; inset: 0; z-index: 15;
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px;
+    background: radial-gradient(circle at 50% 42%, rgba(8, 12, 20, 0.42), rgba(2, 4, 8, 0.82));
+  }
+  .overlay[hidden] { display: none !important; }
+  .card {
+    width: min(460px, 100%); border-radius: 16px;
+    border: 1px solid var(--line); background: rgba(9, 13, 19, 0.9);
+    padding: 20px 22px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  }
+  .tag { font: 600 11px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+  .card h1, .card h2 { margin: 0; font: 700 30px/1.05 var(--display); letter-spacing: 0.02em; }
+  .card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .seg { display: flex; gap: 4px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg button { border: none; background: transparent; padding: 6px 10px; font-size: 12px; border-radius: 7px; }
+  .seg button[aria-pressed="true"] { background: var(--accent-dim); color: var(--accent); font-weight: 600; }
+  .keys { font: 500 11px/1.4 var(--mono); color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px 14px; }
+  .keys kbd { padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--text); font-size: 10px; }
+  .handheld .keys { display: none; }
+</style>
+</head>
+<body>
+<div id="stage" aria-label="Routes of Kashmir Loop Circuit"></div>
+
+<div id="topbar">
+  <div id="lapCard">
+    <div class="row">
+      <span id="lapNum">LAP 1</span>
+      <span id="lapTime">0:00.00</span>
+    </div>
+    <div id="lapSub">BEST — · LAST —</div>
+  </div>
+  <div id="actions">
+    <button id="btnAudio" type="button" title="Audio · M" aria-label="Toggle audio" aria-pressed="true">
+      <svg viewBox="0 0 24 24"><path d="M11 4 5.8 9H2.5v6h3.3l5.2 5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5a9.5 9.5 0 0 1 0 14"/></svg>
+    </button>
+    <button id="btnCam" type="button" title="Switch camera · C" aria-label="Switch camera">
+      <svg viewBox="0 0 24 24"><path d="M3 7h18v13H3zM7 7l1.5-3h7L17 7m-5 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/></svg>
+    </button>
+    <button id="btnPause" type="button" title="Pause · Esc" aria-label="Pause and settings">
+      <svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14"/></svg>
+    </button>
+  </div>
+</div>
+
+<div id="minimapWrap" aria-hidden="true">
+  <svg id="minimap" viewBox="-10 -10 120 90"></svg>
+</div>
+
+<div id="speedo">
+  <span id="gear">1</span>
+  <div>
+    <div id="kmh">0</div>
+    <small>km/h</small>
+  </div>
+</div>
+
+<div id="driftBox">
+  <div id="driftLabel">Drift</div>
+  <div id="driftScore">0</div>
+  <div id="driftSub"><span id="driftMult">×1</span> · Best <span id="driftBest">0</span></div>
+</div>
+
+<div id="touch">
+  <div class="cluster">
+    <button type="button" data-key="KeyA" aria-label="Steer left">◀</button>
+    <button type="button" data-key="KeyD" aria-label="Steer right">▶</button>
+  </div>
+  <div class="cluster">
+    <button type="button" data-key="Space" aria-label="Handbrake">HB</button>
+    <button type="button" data-key="KeyS" aria-label="Brake">BRK</button>
+    <button type="button" data-key="KeyW" aria-label="Throttle">GAS</button>
+  </div>
+</div>
+
+<div id="toast" hidden></div>
+
+<section id="intro" class="overlay">
+  <div class="card">
+    <div class="tag">Pre-made Closed Circuit · Snow-Free Tarmac</div>
+    <h1>Kashmir Loop</h1>
+    <p>A baked ~1.5 km mountain circuit with zero live chunk streaming — fast loading, low battery usage, sweeping hairpins, and unlimited laps.</p>
+    <div class="row">
+      <button id="btnStart" type="button" class="primary">Start Laps</button>
+      <button id="btnIntroCam" type="button">View: Chase</button>
+      <button id="btnIntroRoad" type="button">Switch Road</button>
+    </div>
+    <div class="row">
+      <div class="seg" role="group" aria-label="Frame cap">
+        <button type="button" data-fps="30" aria-pressed="true">30 FPS (Battery)</button>
+        <button type="button" data-fps="60" aria-pressed="false">60 FPS</button>
+      </div>
+    </div>
+    <div class="keys">
+      <span><kbd>W</kbd>/<kbd>S</kbd> Gas/Brake</span>
+      <span><kbd>A</kbd>/<kbd>D</kbd> Steer</span>
+      <span><kbd>Space</kbd> Handbrake</span>
+      <span><kbd>C</kbd> Camera</span>
+      <span><kbd>R</kbd> Reset</span>
+    </div>
+  </div>
+</section>
+
+<section id="pause" class="overlay" hidden>
+  <div class="card">
+    <div class="tag">Paused · Kashmir Loop</div>
+    <h2>Circuit Menu</h2>
+    <div class="row">
+      <button id="btnResume" type="button" class="primary">Resume</button>
+      <button id="btnRestart" type="button">Restart</button>
+      <button id="btnPauseCam" type="button">View: Chase</button>
+    </div>
+    <div class="row">
+      <div class="seg" role="group" aria-label="Frame cap">
+        <button type="button" data-fps="30" aria-pressed="true">30 FPS (Battery)</button>
+        <button type="button" data-fps="60" aria-pressed="false">60 FPS</button>
+      </div>
+    </div>
+    <div class="row">
+      <button id="btnGoWinter" type="button">Road: Winter</button>
+      <button id="btnGoGulmarg" type="button">Road: Gulmarg</button>
+    </div>
+  </div>
+</section>
+
+<script src="./js/loop-circuit.js"></script>
+</body>
+</html>

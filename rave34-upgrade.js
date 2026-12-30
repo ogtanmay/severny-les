@@ -390,6 +390,7 @@
     document.documentElement.dataset.r34Blinker = blinkerMode;
     playRelayClick(true);
     blinkerTimer = setInterval(() => {
+      if (document.hidden) return;
       blinkerLit = !blinkerLit;
       if (blinkerLit) {
         document.documentElement.dataset.r34Blinker = blinkerMode;
@@ -475,14 +476,21 @@
     try {
       road = localStorage.getItem("kashmir.road") || "winter";
     } catch {}
+    const roadLabels = { winter: "Road: Winter", gulmarg: "Road: Gulmarg", loop: "Road: Loop" };
     carGroup.append(el("button", {
       type: "button",
       class: "r34-seg-btn",
-      text: road === "gulmarg" ? "Road: Gulmarg" : "Road: Winter",
+      text: roadLabels[road] || "Road: Winter",
       onclick: () => {
         try {
-          localStorage.setItem("kashmir.road", road === "gulmarg" ? "winter" : "gulmarg");
-          location.reload();
+          const order = ["winter", "gulmarg", "loop"];
+          const next = order[(order.indexOf(road) + 1) % order.length];
+          localStorage.setItem("kashmir.road", next);
+          if (next === "loop") {
+            location.href = "./loop-circuit.html";
+          } else {
+            location.reload();
+          }
         } catch {
           toast("Can't switch roads: browser storage is blocked");
         }
@@ -843,9 +851,39 @@
   let lastDriverCue = "";
   let lastDriftLabel = "";
 
-  const touchDown = (code) => !!document.querySelector(`#touch button[data-key="${code}"].down`);
+  const isHandheld = document.documentElement.classList.contains("handheld");
+  const touchButtons = new Map();
+  const touchDown = (code) => {
+    let node = touchButtons.get(code);
+    if (!node || !node.isConnected) {
+      node = document.querySelector(`#touch button[data-key="${code}"]`) || null;
+      touchButtons.set(code, node);
+    }
+    return !!node && node.classList.contains("down");
+  };
+  let tickTimer = null;
+  let tickRaf = null;
+  const scheduleTick = (delayMs) => {
+    if (tickTimer !== null || tickRaf !== null) return;
+    if (delayMs > 0) {
+      tickTimer = setTimeout(() => {
+        tickTimer = null;
+        if (!document.hidden && tickRaf === null) tickRaf = requestAnimationFrame(tick);
+      }, delayMs);
+    } else {
+      tickRaf = requestAnimationFrame(tick);
+    }
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && tickTimer === null && tickRaf === null) {
+      lastTick = performance.now();
+      tickRaf = requestAnimationFrame(tick);
+    }
+  });
 
   const tick = (now) => {
+    tickRaf = null;
+    if (document.hidden) return;
     const dt = Math.min(0.1, (now - lastTick) / 1000);
     lastTick = now;
 
@@ -973,7 +1011,7 @@
       }
     }
 
-    requestAnimationFrame(tick);
+    scheduleTick(isDriving && !isCrash ? (isHandheld ? 50 : 0) : 200);
   };
-  requestAnimationFrame(tick);
+  tickRaf = requestAnimationFrame(tick);
 })();

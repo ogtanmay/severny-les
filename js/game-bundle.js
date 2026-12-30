@@ -47056,12 +47056,8 @@ float lampShadow(int i,vec3 p,vec3 n) {
             let y;
             const foot = ramp(-0.43, 0.22, d);
             if (d <= 0.25) {
-              const field = noise(x * 1.5, s * 0.66), powder = noise(x * 5, s * 2.93);
-              const base = h0 + 0.012 * field + 6e-3 * powder + 0.011 * noise(x * 5.4, s * 0.39);
-              const ruts = bell2(t0 / (0.181 + spread * 0.42)) * line + 0.57 * bell2(t1 / 0.215) + 0.5 * bell2(t2 / 0.221);
-              const edgeFill = 0.05 * foot * (0.72 + 0.35 * field + 0.35 * powder);
-              y = base - 0.054 * ruts + 9e-3 * bell2((Math.abs(t0) - 0.245) / 0.065) + edgeFill;
-              y += (h0 + 0.033 - y) * ramp(-0.04, 0.25, d);
+              const base = h0;
+              y = base + (h0 + 0.033 - base) * ramp(-0.04, 0.25, d);
             } else y = h0 + 0.033;
             const contact = ramp(0.015, 0.72, d) * (1 - ramp(0.94, 1.55, d));
             if (d > -0.18) {
@@ -47174,7 +47170,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
       if(fogLimit<50.){
         float rut=1.-smoothstep(.10,.34,abs(abs(vRoadData.x-vRoadData.z)-.783));
         vec3 base=vec3(.82,.84,.86)*(1.-.18*rut)*(1.-.6*smoothstep(1.,6.,vRoadData.y-vGlade));
-        base=mix(base,vec3(.05,.047,.046),1.-smoothstep(-.7,-.15,vRoadData.y));
+        base=mix(base,vec3(.05,.047,.046),1.-smoothstep(-.06,.16,vRoadData.y));
         vec3 lit=winterLight(P,N)*base;
         gl_FragColor=vec4(winterFog(lit,P),1.);
         #include <colorspace_fragment>
@@ -47221,10 +47217,10 @@ float lampShadow(int i,vec3 p,vec3 n) {
       float powderTone=1.+(.072+.094*bank)*crust.b+.15*lumps.b+.085*fine.b;
       float slopeAO=1.-.33*clamp(1.-N.y,0.,1.);
       base*=powderTone*slopeAO*(1.-woodsAO-groundAO);
-      // Kashmir highway: ploughed tarmac, slushy shoulders, painted lines.
-      float tar=1.-smoothstep(-.72,-.12,shoulder+lumps.b*.55+crust.b*.22);
-      vec3 asphalt=vec3(.052,.049,.048)*(1.+1.1*fine.a+.5*crust.b);
-      asphalt=mix(asphalt,vec3(.19,.16,.14),clamp(smoothstep(.12,.42,lumps.b+scuff.b*.5),0.,1.)*.65);
+      // Kashmir highway: clean snow-free tarmac and painted lines.
+      float tar=1.-smoothstep(-.06,.16,shoulder);
+      float snowOnly=1.-tar;
+      vec3 asphalt=vec3(.055,.053,.052)*(1.+.65*fine.a+.25*crust.b);
       float aw=fwidth(uv.x)+.004;
       float dash=step(fract(uv.y/6.),.5);
       float centre=snowBand(uv.x,.075,aw)*dash;
@@ -47260,8 +47256,8 @@ float lampShadow(int i,vec3 p,vec3 n) {
         float angle=max(dot(normalSnow,h),0.);
         shine+=pow(angle,62.)*min(1.,132./len2)*(1.-smoothstep(230.,1250.,len2));
       }
-      float micro=smoothstep(.32,.498,fine.a)*smoothstep(.10,.36,crust.b);
-      lit*=1.+(.042+.28*pressure)*shine+micro*.33;
+      float micro=smoothstep(.32,.498,fine.a)*smoothstep(.10,.36,crust.b)*snowOnly;
+      lit*=1.+(.042+.28*pressure*snowOnly)*shine+micro*.33;
       ${lastLantern ? `      if(lanternArc.w>0.){
         float arc=clamp(-P.z-lanternArc.x,0.,lanternArc.z)*lanternArc.w;
         float sky=sin(arc);
@@ -47269,7 +47265,7 @@ float lampShadow(int i,vec3 p,vec3 n) {
         float bendLight=sky*(.18+.82*sky);
         lit+=base*vec3(.132,.162,.204)*bendLight*(.34+.66*lane);
       }` : ""}
-      lit=driftOverRoad(lit,P);
+      lit=mix(lit,driftOverRoad(lit,P),snowOnly);
 #ifdef WAVE_HORIZON
       float outer=smoothstep(65.,94.,abs(vRoadData.x));
       vec3 fogPoint=mix(P,rimPoint,outer);
@@ -56657,9 +56653,9 @@ ${phoneLayout ? `   vec3 through=outside+cameraScatter(uv,drops.xy+slope*.58,str
         button.querySelector("span").textContent = "Camera";
       }
     };
-    // Low-end phones render at 0.72x; standard phones default to 0.85x for smooth 60 FPS. ?detail=full turns this off.
+    // Low-end phones render at 0.68x; standard phones default to 0.78x for cool, battery-friendly smooth play. ?detail=full turns this off.
     const lowEnd = handheld && graphicsVariant !== "full" && ((navigator.deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency ?? 8) <= 6);
-    const phoneScale = lowEnd ? 0.72 : (handheld && graphicsVariant !== "full" ? 0.85 : 1);
+    const phoneScale = lowEnd ? 0.68 : (handheld && graphicsVariant !== "full" ? 0.78 : 1);
     const phonePixels = (percent) => Math.round(percent * 1.2 * phoneScale) * 16;
     let desktopPercent = handheld ? Math.round(displayModes[displayMode].width / 19.2) : 80;
     {
@@ -60386,6 +60382,13 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
         }
       }, animate = function(now) {
         if (lifetime.signal.aborted) return;
+        if (document.hidden) {
+          clockLast = now;
+          setTimeout(() => {
+            if (!lifetime.signal.aborted) requestAnimationFrame(animate);
+          }, 400);
+          return;
+        }
         if (movie.blocked) {
           clockLast = now;
           requestAnimationFrame(animate);
@@ -60399,6 +60402,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           lookUp *= exp(-5.2 * elapsed);
           dirty = true;
         }
+        let sleepMs = 0;
         if (mode === "run") {
           if (atGrid) {
             if (input.throttle <= 0.05 && input.brake <= 0.05) {
@@ -60409,7 +60413,13 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
               }
               audioDrive.sync();
               carry = 0;
-              requestAnimationFrame(animate);
+              if (handheld) {
+                setTimeout(() => {
+                  if (!lifetime.signal.aborted) requestAnimationFrame(animate);
+                }, 40);
+              } else {
+                requestAnimationFrame(animate);
+              }
               return;
             }
             if (!exportingMovie && (endless || !practice)) rankedRun = onlineBoard.start(endless ? "rally" : "sprint");
@@ -60434,6 +60444,10 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             if (showHUD && !car.crashing) refresh();
             dirty = false;
           }
+          if (handheld && frameLimit > 0 && frameDeadline != null && mode === "run") {
+            const wait = frameDeadline - performance.now() - 4;
+            if (wait >= 8) sleepMs = wait;
+          }
         } else if (mode === "crash") {
           carry += elapsed;
           if (carry >= 1 / 30 || dirty) {
@@ -60444,8 +60458,10 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
             draw(sat(carry / stepSize));
             dirty = false;
           }
+          if (handheld) sleepMs = 28;
         } else if (mode === "ready" || returnMode === "ready" && (mode === "pause" || mode === "audio")) {
           if (mode === "ready" || dirty) titleFrame(now);
+          if (handheld && !dirty) sleepMs = mode === "ready" ? 48 : 120;
         } else {
           if (mode === "ready" && (input.steer || input.handbrake || abs(car.angle) > 1e-4 || abs(car.steerInput) > 1e-4 || car.hand > 1e-4 || car.hbPhase > 0 || car.gripMotion > 1e-3)) {
             carry += elapsed;
@@ -60462,10 +60478,18 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           if (dirty) {
             draw(1);
             dirty = false;
+          } else if (handheld) {
+            sleepMs = 120;
           }
         }
         if (mode === "audio") audioDrive.sync();
-        requestAnimationFrame(animate);
+        if (sleepMs > 0) {
+          setTimeout(() => {
+            if (!lifetime.signal.aborted) requestAnimationFrame(animate);
+          }, sleepMs);
+        } else {
+          requestAnimationFrame(animate);
+        }
       }, takeSettings = function() {
         return {
           inscription: lastLantern ? { name: driverBook.name, language: langCode() } : null,
@@ -61409,7 +61433,7 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
           b.classList.remove("down");
         };
       });
-      const rearPeriod = 1e3 / 30;
+      const rearPeriod = lightPhone ? 1e3 / 15 : 1e3 / 30;
       let nextRear = null, previousHits = 0;
       async function replayRide(tape, frames, progress, signal) {
         const restore = takeSnapshot(), live = takeSettings(), width = canvas.width, height = canvas.height;

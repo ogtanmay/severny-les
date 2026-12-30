@@ -7,6 +7,7 @@ const outputDirectory = resolve(projectRoot, "dist")
 const appFiles = [
   "index.html",
   "minus-34.html",
+  "loop-circuit.html",
   "drive-v87.jpg",
   "rave34-ui.css",
   "rave34-upgrade.js",
@@ -16,6 +17,7 @@ const appDirs = ["styles", "js", "assets"]
 // Files wrapped in IIFEs where full identifier minification is safe
 const iifeFiles = new Set([
   "js/game-bundle.js",
+  "js/loop-circuit.js",
   "rave34-upgrade.js",
 ])
 
