@@ -38,6 +38,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install build dependencies
+        run: npm install --no-audit --no-fund
+
       - name: Build web bundle
         run: npm run build
 
