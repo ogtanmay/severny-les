@@ -799,7 +799,8 @@ body.hud-hidden #r34-fps {
 .handheld .r34-seg-group{flex-wrap:wrap;gap:6px;max-width:calc(100vw - 32px)}
 .handheld .r34-seg-btn{min-height:44px;min-width:56px;padding:0 14px;font-size:14px;touch-action:manipulation}
 .handheld *{backdrop-filter:none!important}
-.handheld #stage canvas{filter:none!important;transform:translateZ(0)}
+.handheld #stage canvas{filter:none!important}
+.handheld #r34-hud-extra{right:var(--edgeR,18px);bottom:calc(var(--edgeB,12px) + clamp(62px,18dvh,114px) + 46px);gap:4px}
 html.handheld,html.handheld body{overscroll-behavior:none}
 .handheld #stage,.handheld #touch{touch-action:none}
 .handheld [class*="fps"],.handheld [id*="fps" i]{display:none!important}
