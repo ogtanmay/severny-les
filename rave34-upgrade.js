@@ -380,6 +380,7 @@
 
   const setBlinker = (mode) => {
     blinkerMode = blinkerMode === mode ? "off" : mode;
+    window.dispatchEvent(new CustomEvent("r34-dash-tap"));
     clearInterval(blinkerTimer);
     if (blinkerMode === "off") {
       blinkerLit = false;

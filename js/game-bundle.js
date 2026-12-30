@@ -47217,17 +47217,17 @@ float lampShadow(int i,vec3 p,vec3 n) {
       float powderTone=1.+(.072+.094*bank)*crust.b+.15*lumps.b+.085*fine.b;
       float slopeAO=1.-.33*clamp(1.-N.y,0.,1.);
       base*=powderTone*slopeAO*(1.-woodsAO-groundAO);
-      // Kashmir highway: clean snow-free tarmac and painted lines.
+      // Kashmir highway: clean snow-free wet tarmac and crisp painted lines.
       float tar=1.-smoothstep(-.06,.16,shoulder);
       float snowOnly=1.-tar;
-      vec3 asphalt=vec3(.055,.053,.052)*(1.+.65*fine.a+.25*crust.b);
+      vec3 asphalt=vec3(${gulmarg ? ".062,.066,.074" : ".055,.053,.052"})*(1.+.65*fine.a+.25*crust.b);
       float aw=fwidth(uv.x)+.004;
       float dash=step(fract(uv.y/6.),.5);
       float centre=snowBand(uv.x,.075,aw)*dash;
       float sideLine=snowBand(shoulder+.92,.06,aw);
-      float wear=.55+.45*smoothstep(-.25,.2,crust.b+fine.b);
-      asphalt=mix(asphalt,vec3(.78,.50,.035),centre*wear*${gulmarg ? 0 : 1}.);
-      asphalt=mix(asphalt,vec3(.66,.66,.62),sideLine*wear*${gulmarg ? 0 : 1}.);
+      float wear=.58+.42*smoothstep(-.25,.2,crust.b+fine.b);
+      asphalt=mix(asphalt,vec3(${gulmarg ? ".86,.78,.56" : ".78,.50,.035"}),centre*wear);
+      asphalt=mix(asphalt,vec3(.74,.76,.78),sideLine*wear);
       base=mix(base,asphalt,tar);
       vec2 roughness=(.088+.23*foot+.043*forest)*crust.rg+
                      (.082+.093*foot)*fine.rg+.085*lumps.rg;
@@ -47239,13 +47239,13 @@ float lampShadow(int i,vec3 p,vec3 n) {
       vec3 broad=normalize(vec3(-sign(vRoadData.x)*.50*(1.-crest),1.,0.));
       vec3 slope=mix(N,broad,verge*mix(.79,.90,crest));
       roughness*=1.-.56*verge;
-      roughness*=1.-.6*tar;
+      roughness*=1.-${gulmarg ? ".72" : ".6"}*tar;
       vec3 normalSnow=normalize(slope+vec3(roughness.x,0.,roughness.y));
       float scatter=.24*verge*(1.-smoothstep(1.3,3.8,shoulder));
       vec3 lit=winterIncident(P,normalSnow,beamTransmission,scatter)*base;
       float openSnow=smoothstep(2.,21.,vGlade)*smoothstep(.4,5.,shoulder)*(1.-.88*forest);
       lit+=base*vec3(.014,.020,.030)*openSnow*max(normalSnow.y,0.);
-      // Smooth ice in ruts only catches a lamp at grazing incidence.
+      // Smooth ice in ruts and damp rain-slick asphalt reflections.
       vec3 eye=normalize(cameraPosition-P);
       float shine=0.;
       for(int i=0;i<6;i++) {
@@ -47254,8 +47254,13 @@ float lampShadow(int i,vec3 p,vec3 n) {
         if(len2>=1250.)continue;
         vec3 h=normalize(eye+l*inversesqrt(len2));
         float angle=max(dot(normalSnow,h),0.);
-        shine+=pow(angle,62.)*min(1.,132./len2)*(1.-smoothstep(230.,1250.,len2));
+        shine+=pow(angle,${gulmarg ? "42." : "62."})*min(1.,132./len2)*(1.-smoothstep(230.,1250.,len2));
       }
+      ${gulmarg ? `float ndv=clamp(dot(normalSnow,eye),0.,1.);
+      float fresnel=pow(max(1.-ndv,.001),3.4);
+      float damp=smoothstep(-.2,.45,lumps.b+.45*scuff.b+.25*fine.a);
+      lit+=vec3(.16,.21,.29)*fresnel*tar*(.28+.52*damp);
+      lit+=vec3(.78,.56,.34)*shine*tar*(.35+.55*damp);` : ""}
       float micro=smoothstep(.32,.498,fine.a)*smoothstep(.10,.36,crust.b)*snowOnly;
       lit*=1.+(.042+.28*pressure*snowOnly)*shine+micro*.33;
       ${lastLantern ? `      if(lanternArc.w>0.){
@@ -48736,31 +48741,46 @@ float lampShadow(int i,vec3 p,vec3 n) {
         cabin2.add(hand2, jacket);
         return { hand: hand2, jacket, side };
       });
-      const raisedWrist = highGrip(1e-3, -0.06, 0.095), wheelAxis = V2(0, 0, 1), wrist = V2(), shoulder = V2(), delta = V2(), hinge = V2(), point = V2(), e = V2(), dir = V2(), qx = new THREE.Quaternion(), gearQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.22, 0.04, 0.18, "YXZ"));
+      const raisedWrist = highGrip(1e-3, -0.06, 0.095), wheelAxis = V2(0, 0, 1), wrist = V2(), shoulder = V2(), delta = V2(), hinge = V2(), point = V2(), e = V2(), dir = V2(), qx = new THREE.Quaternion(), gearQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.32, 0.14, 0.28, "YXZ"));
       const leverQ = new THREE.Quaternion(), leverAxes = new THREE.Euler();
+      const dashSwitch = V2(0.31, 0.91, -0.54), tapQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.34, 0.48, 0.22, "YXZ"));
+      let lastTapAt = -9999;
+      const triggerTap = () => {
+        lastTapAt = performance.now();
+      };
+      if (window.__r34DashTapFn) window.removeEventListener("r34-dash-tap", window.__r34DashTapFn);
+      window.__r34DashTapFn = triggerTap;
+      window.addEventListener("r34-dash-tap", triggerTap);
       function updateArms(progress, angle, hub, knob, state, brakeHandle, leverAngle) {
         const motion = state.gripMotion, reach = state.hbReach;
         leverQ.setFromEuler(leverAxes.set(leverAngle - pi * 0.5, -0.33, 0.06, "XYZ"));
-        const change = curve2(0, 0.33, progress) * (1 - curve2(0.67, 1, progress));
+        const change = curve2(0, 0.26, progress) * (1 - curve2(0.72, 1, progress));
+        const tapP = (performance.now() - lastTapAt) / 680;
+        const tapRaw = tapP > 0 && tapP < 1 ? curve2(0, 0.34, tapP) * (1 - curve2(0.62, 1, tapP)) : 0;
+        const breathe = Math.sin(state.t * 1.45) * 0.0022;
         for (const { hand: hand2, jacket, side } of arms) {
           const pose = gripPose(angle, side, motion);
-          const oneHand = side < 0 ? curve2(0, 1, state.leftHold ?? max2(reach, change)) : 0;
+          const shR = side > 0 ? change : 0;
+          const reachR = side > 0 ? reach : 0;
+          const tapR = side > 0 && shR < 0.04 && reachR < 0.04 ? tapRaw : 0;
+          const oneHand = side < 0 ? curve2(0, 1, state.leftHold ?? max2(reach, max2(change, tapRaw))) : 0;
           const turn = pose.pitch + (state.leftGrip - pose.pitch) * oneHand;
           const release = pose.release * (1 - oneHand);
-          const theta = turn * side, sh = side > 0 ? change : 0, flight = 4 * sh * (1 - sh);
-          const reachR = side > 0 ? reach : 0, pass = 4 * reachR * (1 - reachR);
+          const theta = turn * side, sh = shR, flight = 4 * sh * (1 - sh);
+          const pass = 4 * reachR * (1 - reachR);
+          const tapArc = 4 * tapR * (1 - tapR);
           const grip = 0.178 + 0.022 * release;
-          hand2.position.set(side * grip * cos2(theta), side * grip * sin2(theta), 0.044 * release);
+          hand2.position.set(side * grip * cos2(theta), side * grip * sin2(theta) + breathe, 0.044 * release);
           hand2.position.applyQuaternion(hub.quaternion).add(hub.position);
           qx.setFromAxisAngle(wheelAxis, theta);
           hand2.quaternion.copy(hub.quaternion).multiply(qx);
           if (sh > 0) {
             point.copy(knob);
-            point.y += 0.021;
+            point.y += 0.024;
             hand2.position.lerp(point, sh);
-            hand2.position.z += 0.058 * flight;
-            hand2.position.y += 0.032 * flight;
-            hand2.position.x += 0.014 * flight;
+            hand2.position.z += 0.068 * flight;
+            hand2.position.y += 0.044 * flight;
+            hand2.position.x += 0.018 * flight;
             hand2.quaternion.slerp(gearQ, sh);
           }
           if (reachR > 0) {
@@ -48770,9 +48790,16 @@ float lampShadow(int i,vec3 p,vec3 n) {
             hand2.position.x += 0.048 * pass;
             hand2.quaternion.slerp(leverQ, reachR);
           }
+          if (tapR > 0) {
+            hand2.position.lerp(dashSwitch, tapR);
+            hand2.position.z += 0.044 * tapArc;
+            hand2.position.y += 0.028 * tapArc;
+            hand2.quaternion.slerp(tapQ, tapR);
+          }
           const feed = angle * side < 0 ? 0.17 * motion * curve2(0.6, 1.2, -side * angle) * (1 - curve2(2.24, 2.8, -side * angle)) * (1 - oneHand) : 0;
-          hand2.morphTargetInfluences[0] = min2(1, ((0.89 * release + feed) * (1 - sh) + 0.94 * flight + 0.13 * sh) * (1 - reachR) + 0.91 * pass);
-          const flex = curve2(0.13, 1.71, turn) * (1 - sh) * (1 - reachR);
+          const grabSqueeze = sh * (0.14 + 0.42 * curve2(0.32, 0.56, progress) * (1 - curve2(0.60, 0.80, progress)));
+          hand2.morphTargetInfluences[0] = min2(1, (((0.89 * release + feed) * (1 - sh) + 0.96 * flight + grabSqueeze) * (1 - reachR) + 0.91 * pass) * (1 - tapR) + 0.68 * tapR);
+          const flex = curve2(0.13, 1.71, turn) * (1 - sh) * (1 - reachR) * (1 - tapR);
           hand2.morphTargetInfluences[1] = flex;
           wrist.set(1e-3, -0.06, 0.095).lerp(raisedWrist, flex);
           wrist.x *= side;
@@ -49252,8 +49279,8 @@ vec3 winterLightingParts(vec3 p,vec3 n,float beamThrough,float air,out float dir
  if(head>.001) head*=headShadow(p,n);
  directBeam=head;
  vec3 light=head*vec3(1.,.875,.745);
- // Subtle crisp moonlight fill so mountains, snow banks, and tree silhouettes stay legible at night.
- light+=vec3(.018,.026,.042)*mix(.62+.38*max(0.,n.y),.85,air);
+ // Blue-hour overcast mountain twilight fill on Gulmarg, crisp moonlight fill on Winter.
+ light+=${gulmarg ? "vec3(.135,.168,.225)*mix(.66+.34*max(0.,n.y),.88,air)" : "vec3(.018,.026,.042)*mix(.62+.38*max(0.,n.y),.85,air)"};
  for(int i=0;i<6;i++) {
    vec4 L=lamps[i];
    if(L.w<0.)continue;
@@ -49373,13 +49400,18 @@ vec3 winterFog(vec3 c,vec3 p) {
  // and sky dome so depth reads cleanly without crushing shadows to black.
  float through=transmittance(len);
  float low=1.-smoothstep(-.035,.225,r.y);
- vec3 air=vec3(.0016,.0024,.0042)+clearing*low*vec3(.0028,.0034,.0042);
+ vec3 air=${gulmarg ? "mix(vec3(.085,.12,.185),vec3(.24,.30,.39),low)+clearing*low*vec3(.05,.055,.065)" : "vec3(.0016,.0024,.0042)+clearing*low*vec3(.0028,.0034,.0042)"};
  ${gulmarg ? `if(len>108.){
   float a=atan(r.x,-r.z);
+  float clouds=.5+.5*sin(a*5.2+r.y*18.)*cos(a*3.1-r.y*11.);
+  vec3 skyGrad=mix(vec3(.23,.29,.38),vec3(.075,.115,.195),smoothstep(.0,.34,r.y));
+  skyGrad=mix(skyGrad,vec3(.30,.35,.43),clouds*.22*smoothstep(.02,.28,r.y));
   float ridge=.11+.035*sin(a*2.3+1.)+.022*sin(a*6.1)+.008*abs(sin(a*23.))+.004*sin(a*71.);
-  air=mix(air,vec3(.006,.011,.022),smoothstep(.0,.3,r.y));
+  float ridgeBack=.155+.042*sin(a*1.7+2.2)+.028*sin(a*4.8);
+  vec3 farMtn=vec3(.11,.145,.205);
+  air=mix(skyGrad,farMtn,1.-smoothstep(ridgeBack-.004,ridgeBack+.004,r.y));
   float snowCap=smoothstep(ridge-.055,ridge-.008,r.y+.012*sin(a*47.)+.007*sin(a*113.));
-  vec3 rock=mix(vec3(.004,.007,.013),vec3(.035,.047,.07),snowCap);
+  vec3 rock=mix(vec3(.055,.072,.102),vec3(.28,.33,.40),snowCap);
   air=mix(air,rock,1.-smoothstep(ridge-.002,ridge+.002,r.y));
  }` : ""}
  return c*through+haze+air*(1.-through);
@@ -50193,8 +50225,8 @@ varying vec3 P,N;void main(){gl_FragColor=vec4(winterFog(vec3(.113,.087,.074)*wi
         }
       }
       if (c.shift >= 0) {
-        c.shift += h2 / 0.59;
-        if (c.shift >= 0.5) c.gear = c.nextGear;
+        c.shift += h2 / 0.50;
+        if (c.shift >= 0.48) c.gear = c.nextGear;
         if (c.shift >= 1) c.shift = -1;
       } else if (c.gear > 0 && !c.wait) {
         if (c.gear < 5 && spd * 30.15 * gearRatios[c.gear] > upshiftRpm[c.gear]) shiftTo(c, c.gear + 1);
@@ -54706,13 +54738,14 @@ vec4 wipeMarks(vec2 p){
         } catch {}
         const button = document.getElementById("cabinLight");
         function show() {
-          dome.intensity = on ? 0.26 : 0;
-          foot.intensity = on ? 0.09 : 0;
+          dome.intensity = on ? (gulmarg ? 0.34 : 0.26) : 0;
+          foot.intensity = on ? (gulmarg ? 0.13 : 0.09) : 0;
           button?.setAttribute("aria-pressed", String(on));
         }
         function toggle() {
           on = !on;
           show();
+          window.dispatchEvent(new CustomEvent("r34-dash-tap"));
           try {
             localStorage.setItem("kashmir.cabinLight", on ? "on" : "off");
           } catch {}
@@ -59379,7 +59412,10 @@ ${phoneLayout ? `         for(int i=0;i<6;i++){
       }, driverWipe = function() {
         if (mode === "ready" || mode === "pause" && returnMode === "ready") return;
         if (mode === "pause") setMode(returnMode);
-        if (mode === "run" && wipeNow(car.t)) movie.wiped();
+        if (mode === "run" && wipeNow(car.t)) {
+          movie.wiped();
+          window.dispatchEvent(new CustomEvent("r34-dash-tap"));
+        }
       }, selectHUD = function() {
         closeDriveHints();
         showHUD = !showHUD;
