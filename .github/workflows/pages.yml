@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "*.html"
+      - "styles/**"
+      - "js/**"
+      - "assets/**"
       - "rave34-ui.css"
       - "rave34-upgrade.js"
       - "drive-v87.jpg"
