@@ -4,13 +4,18 @@
   "private": true,
   "description": "Capacitor Android build for the −34° rally game",
   "scripts": {
+    "dev": "node server.js",
+    "build": "npm run build:web",
+    "start": "node server.js",
+    "lint": "node --check server.js && node --check scripts/prepare-web.mjs && node --check rave34-upgrade.js",
     "build:web": "node scripts/prepare-web.mjs",
     "android:sync": "npm run build:web && cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew --no-daemon assembleDebug"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
-    "@capacitor/core": "^9.2.1"
+    "@capacitor/core": "^9.2.1",
+    "express": "^5.3.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1"

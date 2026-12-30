@@ -4,7 +4,14 @@ import { fileURLToPath } from "node:url"
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const outputDirectory = resolve(projectRoot, "dist")
-const appFiles = ["index.html", "iphone-44.html", "minus-34.html"]
+const appFiles = [
+  "index.html",
+  "iphone-44.html",
+  "minus-34.html",
+  "drive-v87.jpg",
+  "rave34-ui.css",
+  "rave34-upgrade.js",
+]
 
 rmSync(outputDirectory, { recursive: true, force: true })
 mkdirSync(outputDirectory, { recursive: true })
