@@ -187,6 +187,7 @@
     });
     const stereoCar = document.getElementById("r34-stereo-car");
     if (stereoCar) stereoCar.textContent = `${car.fullName} · ${car.voice}`;
+    window.KASHMIR_EXP?.setCarId(car.id);
     savePrefs();
   };
 
@@ -473,15 +474,18 @@
     });
     showHands(prefs.hands, handsButton);
     carGroup.append(handsButton);
-    let road = "winter";
-    try {
-      road = localStorage.getItem("kashmir.road") || "winter";
-    } catch {}
+    let road = window.KASHMIR_EXP ? window.KASHMIR_EXP.roadMode : "merged";
+    const roadLabels = { merged: "Road: Merged", gulmarg: "Road: Gulmarg", winter: "Road: Winter" };
     carGroup.append(el("button", {
       type: "button",
       class: "r34-seg-btn",
-      text: road === "gulmarg" ? "Road: Gulmarg" : "Road: Winter",
+      title: "Switch between Merged (Gulmarg → Winter), Gulmarg, and Winter routes",
+      text: roadLabels[road] || "Road: Merged",
       onclick: () => {
+        if (window.KASHMIR_EXP?.cycleRoadMode) {
+          window.KASHMIR_EXP.cycleRoadMode();
+          return;
+        }
         try {
           localStorage.setItem("kashmir.road", road === "gulmarg" ? "winter" : "gulmarg");
           location.reload();

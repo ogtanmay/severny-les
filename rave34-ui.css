@@ -834,3 +834,215 @@ html.handheld,html.handheld body{overscroll-behavior:none}
 .handheld #r34-menu-strip{position:fixed!important;left:50%;top:auto!important;right:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);transform:translateX(-50%);display:flex;flex-wrap:nowrap;justify-content:center;gap:8px;width:max-content;max-width:calc(100vw - 150px);overflow-x:auto;margin:0;z-index:5}
 .handheld .r34-seg-group{flex-wrap:nowrap;flex:none}
 .handheld .r34-seg-btn{min-width:48px;padding:0 10px}
+
+/* ── Unified Kashmir Highway: Fuel, Day/Night, On-Foot Walk HUD ──────────── */
+#kash-bar {
+  position: fixed;
+  top: clamp(14px, 2.2vh, 22px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 5px 14px;
+  background: rgba(8, 12, 18, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--r34-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  color: rgba(242, 246, 252, 0.92);
+  white-space: nowrap;
+  pointer-events: none;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#kash-bar.is-low {
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #ffd089;
+}
+#kash-bar[hidden],
+#kash-actions[hidden],
+#kash-fuel-alert[hidden],
+#kash-prompt[hidden],
+#kash-walk-pad[hidden] {
+  display: none !important;
+}
+
+#kash-actions {
+  position: fixed;
+  top: clamp(50px, 7.2vh, 66px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#kash-actions button {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 12, 18, 0.62);
+  color: #f3f6fb;
+  font-family: var(--r34-font-body);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 9px 14px;
+  min-height: 36px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+#kash-actions button:hover:not(:disabled) {
+  background: rgba(20, 26, 36, 0.82);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+#kash-actions button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+#kash-actions button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+#kash-actions button.is-urgent {
+  border-color: rgba(245, 158, 11, 0.85);
+  background: rgba(168, 86, 12, 0.72);
+  color: #fff6e5;
+}
+
+#kash-fuel-alert {
+  position: fixed;
+  bottom: clamp(92px, 16vh, 148px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  padding: 7px 14px;
+  background: rgba(18, 12, 6, 0.78);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  border-radius: 6px;
+  font-family: var(--r34-font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: #ffe2ad;
+  white-space: nowrap;
+  pointer-events: none;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#kash-prompt {
+  position: fixed;
+  bottom: clamp(28px, 6vh, 56px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+}
+#kash-prompt-btn {
+  position: relative;
+  overflow: hidden;
+  appearance: none;
+  min-height: 46px;
+  padding: 12px 22px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 198, 124, 0.62);
+  background: rgba(8, 12, 18, 0.82);
+  color: #f8fafc;
+  font-family: var(--r34-font-body);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#kash-prompt-btn:disabled {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(242, 246, 252, 0.8);
+  cursor: default;
+}
+#kash-prompt-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+#kash-prompt-label {
+  position: relative;
+  z-index: 1;
+}
+#kash-prompt-fill {
+  position: absolute;
+  inset: 0;
+  background: rgba(245, 158, 11, 0.38);
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+/* Hide driving HUD elements when walking outside the car */
+body.kash-walking #touch,
+body.kash-walking #speedo,
+body.kash-walking #note,
+body.kash-walking #r34-hud-extra {
+  display: none !important;
+}
+
+/* Compact mobile walk thumbpad */
+#kash-walk-pad {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left, 16px));
+  bottom: max(18px, env(safe-area-inset-bottom, 18px));
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+#kash-walk-pad .kwp-row {
+  display: flex;
+  gap: 6px;
+}
+#kash-walk-pad button {
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(8, 12, 18, 0.72);
+  color: #f8fafc;
+  font-size: 18px;
+  font-weight: 700;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#kash-walk-pad button.down {
+  background: rgba(245, 158, 11, 0.75);
+  color: #140c04;
+}
+
+@media (max-width: 720px) {
+  #kash-bar {
+    top: max(8px, env(safe-area-inset-top, 8px));
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+  #kash-actions {
+    top: calc(max(8px, env(safe-area-inset-top, 8px)) + 30px);
+  }
+  #kash-actions button {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+  #kash-fuel-alert {
+    bottom: 120px;
+    font-size: 12px;
+  }
+}
+
